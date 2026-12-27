@@ -1,0 +1,16 @@
+{
+  "name": "my-store",
+  "private": true,
+  "scripts": {
+    "prebuild": "mkdir -p app && cp layout.js page.js globals.css app/",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "next": "^16.4.1",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@tailwindcss/postcss": "^4",
+    "tailwindcss": "^4"
+  }
+}
