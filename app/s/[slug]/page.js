@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { collection, doc, getDoc, getDocs, serverTimestamp, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 import { wilayas } from "../../../lib/wilayas";
 import { loadCommunes } from "../../../lib/communes";
+import { startPixel, track } from "../../../lib/pixel";
 
 export default function Storefront() {
   const { slug } = useParams();
@@ -18,15 +19,21 @@ export default function Storefront() {
         const s = await getDoc(doc(db, "slugs", slug.toLowerCase()));
         if (!s.exists()) return setError("المتجر غير موجود");
         const uid = s.data().uid;
-        const [store, products, rates] = await Promise.all([
+        const [store, products, rates, design, pixels] = await Promise.all([
           getDoc(doc(db, "stores", uid)),
           getDocs(collection(db, "stores", uid, "products")),
           getDoc(doc(db, "stores", uid, "config", "rates")),
+          getDoc(doc(db, "stores", uid, "config", "design")).catch(() => null),
+          getDoc(doc(db, "stores", uid, "config", "pixels")).catch(() => null),
         ]);
         if (!store.exists() || store.data().active === false) return setError("هذا المتجر غير متاح حالياً");
+        const list = products.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const wanted = list.find((p) => p.id === new URLSearchParams(location.search).get("p"));
+        if (wanted) setProduct(wanted);
+        startPixel(pixels?.data()?.facebook);
         setData({
-          uid, store: store.data(),
-          products: products.docs.map((d) => ({ id: d.id, ...d.data() })),
+          uid, store: store.data(), design: design?.data() || {},
+          products: list,
           rates: { home: {}, desk: {}, ...rates.data() },
         });
       } catch {
@@ -36,13 +43,17 @@ export default function Storefront() {
   }, [slug]);
 
   if (error) return <p className="p-10 text-center">{error}</p>;
-  if (!data) return <p className="p-10 text-center">جاري التحميل...</p>;
+  if (!data) return <p className="p-10 text-center">جارٍ التحميل...</p>;
+
+  const color = data.design.color || "#5b21b6";
 
   return (
     <main className="mx-auto max-w-4xl p-4">
-      <h1 className="mb-4 text-center text-2xl font-black">{data.store.name}</h1>
+      {data.design.announcement && <p className="mb-3 rounded-xl p-2 text-center text-white" style={{ background: color }}>{data.design.announcement}</p>}
+      {data.design.banner?.startsWith("https://") && <img src={data.design.banner} alt="" className="mb-3 max-h-60 w-full rounded-2xl object-cover" />}
+      <h1 className="mb-4 text-center text-2xl font-black" style={{ color }}>{data.store.name}</h1>
       {product ? (
-        <OrderForm data={data} product={product} back={() => setProduct(null)} />
+        <OrderForm key={product.id} data={data} product={product} color={color} back={() => setProduct(null)} />
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {data.products.length === 0 && <p className="col-span-full text-center">لا توجد منتجات بعد.</p>}
@@ -50,11 +61,11 @@ export default function Storefront() {
             <button key={p.id} onClick={() => { setProduct(p); scrollTo(0, 0); }} className="card p-2 text-right">
               {p.image && <img src={p.image} alt={p.name} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />}
               <p className="mt-2 font-bold">{p.name}</p>
-              <p className="font-black text-emerald-700">
+              <p className="font-black text-violet-700">
                 {p.sale || p.price} دج
                 {p.sale > 0 && <s className="mr-2 text-sm font-normal text-slate-400">{p.price}</s>}
               </p>
-              <span className="btn mt-2 p-2">اطلب الآن</span>
+              <span className="btn mt-2 p-2" style={{ background: color }}>اطلب الآن</span>
             </button>
           ))}
         </div>
@@ -63,7 +74,7 @@ export default function Storefront() {
   );
 }
 
-function OrderForm({ data, product, back }) {
+function OrderForm({ data, product, color, back }) {
   const digital = product.type === "digital";
   const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", type: "home", qty: 1, website: "" });
   const [error, setError] = useState("");
@@ -79,7 +90,36 @@ function OrderForm({ data, product, back }) {
   const unitPrice = product.sale || product.price;
   const qty = Number(form.qty);
   const fee = digital ? 0 : data.rates[form.type][form.wilaya];
-  const total = unitPrice * qty + (fee ?? 0);
+  const [code, setCode] = useState("");
+  const [coupon, setCoupon] = useState(null);
+  const [couponMessage, setCouponMessage] = useState("");
+  const [page, setPage] = useState(null);
+  const discount = coupon ? Math.floor((unitPrice * qty * coupon.percent) / 100) : 0;
+  const total = unitPrice * qty - discount + (fee ?? 0);
+
+  useEffect(() => {
+    getDoc(doc(db, "stores", data.uid, "pages", product.id)).then((s) => setPage(s.data())).catch(() => {});
+    track("ViewContent", { value: unitPrice, currency: "DZD" });
+  }, [product.id]);
+
+  async function applyCoupon() {
+    setCoupon(null);
+    const id = code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{3,20}$/.test(id)) return setCouponMessage("القسيمة غير صحيحة");
+    const snap = await getDoc(doc(db, "stores", data.uid, "coupons", id)).catch(() => null);
+    if (!snap?.exists() || !snap.data().active) return setCouponMessage("القسيمة غير صحيحة");
+    setCoupon({ id, percent: snap.data().percent });
+    setCouponMessage("تم تطبيق تخفيض " + snap.data().percent + "% ✅");
+  }
+
+  // حفظ السلة عند مغادرة خانة الهاتف
+  function saveCart() {
+    const phone = form.phone.trim();
+    if (!/^0[5-7][0-9]{8}$/.test(phone)) return;
+    setDoc(doc(db, "stores", data.uid, "carts", phone), {
+      name: form.name.trim().slice(0, 60), phone, productId: product.id, productName: product.name, updatedAt: serverTimestamp(),
+    }).catch(() => {});
+  }
 
   async function submit(e) {
     e.preventDefault();
@@ -93,12 +133,15 @@ function OrderForm({ data, product, back }) {
       batch.set(doc(db, "orderLocks", data.uid + "_" + phone), { at: serverTimestamp() });
       batch.set(doc(collection(db, "stores", data.uid, "orders")), {
         productId: product.id, productName: product.name, qty, unitPrice, fee, total,
+        coupon: coupon?.id || "", discount,
         type: digital ? "digital" : form.type,
         wilaya: digital ? 0 : Number(form.wilaya),
         commune: digital ? "" : form.commune.trim(),
         name: form.name.trim(), phone, status: "new", createdAt: serverTimestamp(),
       });
+      batch.delete(doc(db, "stores", data.uid, "carts", phone));
       await batch.commit();
+      track("Purchase", { value: total, currency: "DZD" });
       setDone(true);
     } catch {
       setError("تعذر إرسال الطلب. إن طلبت قبل قليل فانتظر 10 دقائق، أو حدّث الصفحة.");
@@ -121,11 +164,18 @@ function OrderForm({ data, product, back }) {
       <div className="card">
         {product.image && <img src={product.image} alt={product.name} className="w-full rounded-xl" />}
         <p className="mt-2 text-lg font-bold">{product.name}</p>
+        {page?.headline && <p className="my-2 text-2xl font-black" style={{ color }}>{page.headline}</p>}
         <p className="whitespace-pre-line text-slate-600">{product.description}</p>
+        {page?.points && (
+          <ul className="mt-2 space-y-1">
+            {page.points.split("\n").filter(Boolean).map((line, i) => <li key={i}>✅ {line}</li>)}
+          </ul>
+        )}
       </div>
       <form onSubmit={submit} className="card space-y-3">
         <input className="input" name="name" required maxLength={60} placeholder="الاسم الكامل" value={form.name} onChange={change} />
-        <input className="input" name="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="رقم الهاتف" value={form.phone} onChange={change} />
+        <input className="input" name="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="رقم الهاتف" value={form.phone} onChange={change} onBlur={saveCart} />
+        <p className="text-xs text-slate-500">قد يتصل بك البائع لإكمال طلبك.</p>
         <input className="hidden" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={change} />
         {!digital && (
           <>
@@ -146,13 +196,19 @@ function OrderForm({ data, product, back }) {
         <select className="input" name="qty" value={form.qty} onChange={change}>
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>الكمية: {n}</option>)}
         </select>
+        <div className="flex gap-2">
+          <input className="input" dir="ltr" maxLength={20} placeholder="رمز القسيمة" value={code} onChange={(e) => { setCode(e.target.value); setCoupon(null); setCouponMessage(""); }} />
+          <button type="button" className="btn2 shrink-0" onClick={applyCoupon}>تطبيق</button>
+        </div>
+        {couponMessage && <p className="text-sm">{couponMessage}</p>}
         <div className="rounded-xl bg-slate-100 p-3">
           <p>المنتج: {unitPrice * qty} دج</p>
+          {discount > 0 && <p>التخفيض: -{discount} دج</p>}
           {!digital && <p>التوصيل: {!form.wilaya ? "اختر الولاية" : fee === undefined ? "غير متاح" : fee + " دج"}</p>}
           <p className="text-lg font-black">المجموع: {total} دج</p>
         </div>
         {error && <p className="text-red-600">{error}</p>}
-        <button className="btn" disabled={busy}>{busy ? "انتظر..." : "تأكيد الطلب (الدفع عند الاستلام)"}</button>
+        <button className="btn" style={{ background: color }} disabled={busy}>{busy ? "انتظر..." : "تأكيد الطلب (الدفع عند الاستلام)"}</button>
       </form>
     </div>
   );

@@ -41,11 +41,11 @@ export default function Signup() {
         <input className={input} type="password" required minLength={6} placeholder="كلمة السر"
           value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <p className="text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full rounded-lg bg-emerald-600 p-3 font-bold text-white">
+        <button disabled={busy} className="w-full rounded-lg bg-violet-600 p-3 font-bold text-white">
           {busy ? "انتظر..." : "إنشاء الحساب"}
         </button>
       </form>
-      <Link href="/login" className="mt-4 block text-center text-emerald-700">عندي حساب</Link>
+      <Link href="/login" className="mt-4 block text-center text-violet-700">عندي حساب</Link>
     </main>
   );
 }

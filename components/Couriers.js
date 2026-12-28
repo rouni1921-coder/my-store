@@ -23,7 +23,7 @@ export default function Couriers({ uid }) {
       .catch((e) => setMessage("تعذر التحميل: " + e.code));
   }, [uid]);
 
-  if (!keys) return <p className="text-center">{message || "جاري التحميل..."}</p>;
+  if (!keys) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
 
   const set = (name, field, value) => {
     setKeys({ ...keys, [name]: { ...keys[name], [field]: value } });

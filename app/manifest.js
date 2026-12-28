@@ -1,14 +1,15 @@
 export default function manifest() {
   return {
-    name: "متجري",
-    short_name: "متجري",
+    name: "Rouni",
+    short_name: "Rouni",
     start_url: "/dashboard",
     display: "standalone",
     dir: "rtl",
     lang: "ar",
     background_color: "#f8fafc",
-    theme_color: "#059669",
+    theme_color: "#5b21b6",
     icons: [
+      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
     ],

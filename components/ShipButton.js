@@ -14,7 +14,7 @@ export default function ShipButton({ uid, store, order, onChange }) {
 
   if (order.type === "digital" || order.status === "cancelled") return null;
   if (order.tracking)
-    return <p className="rounded-lg bg-emerald-50 p-2 text-sm">أُرسل إلى {order.courier} · <b dir="ltr">{order.tracking}</b></p>;
+    return <p className="rounded-lg bg-violet-50 p-2 text-sm">أُرسل إلى {order.courier} · <b dir="ltr">{order.tracking}</b></p>;
 
   async function unlock() {
     if (!confirm("تأكدت من حساب الشركة أن الطلبية غير موجودة؟")) return;

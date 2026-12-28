@@ -5,11 +5,11 @@ import PWA from "../components/PWA";
 const cairo = Cairo({ subsets: ["arabic", "latin"] });
 
 export const metadata = {
-  title: "متجري | أنشئ متجرك الإلكتروني",
+  title: "Rouni | أنشئ متجرك الإلكتروني",
   description: "منصة جزائرية لإنشاء المتاجر مع الدفع عند الاستلام",
-  icons: { apple: "/icon-192.png" },
+  icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 };
-export const viewport = { themeColor: "#059669" };
+export const viewport = { themeColor: "#5b21b6" };
 
 export default function RootLayout({ children }) {
   return (

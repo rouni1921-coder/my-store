@@ -46,12 +46,12 @@ export default function Login() {
         <input className={input} type="password" required placeholder="كلمة السر"
           value={password} onChange={(e) => setPassword(e.target.value)} />
         {message && <p className="text-amber-700">{message}</p>}
-        <button disabled={busy} className="w-full rounded-lg bg-emerald-600 p-3 font-bold text-white">
+        <button disabled={busy} className="w-full rounded-lg bg-violet-600 p-3 font-bold text-white">
           {busy ? "انتظر..." : "دخول"}
         </button>
       </form>
       <button onClick={reset} className="mt-3 w-full text-slate-600">نسيت كلمة السر؟</button>
-      <Link href="/signup" className="mt-3 block text-center text-emerald-700">حساب جديد</Link>
+      <Link href="/signup" className="mt-3 block text-center text-violet-700">حساب جديد</Link>
     </main>
   );
 }

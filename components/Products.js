@@ -69,14 +69,14 @@ export default function Products({ uid }) {
         {editing && <button type="button" className="btn2 w-full" onClick={reset}>إلغاء</button>}
       </form>
 
-      {list === null && <p className="text-center">جاري التحميل...</p>}
+      {list === null && <p className="text-center">جارٍ التحميل...</p>}
       {list?.length === 0 && <p className="text-center text-slate-500">لا توجد منتجات بعد.</p>}
       {list?.map((p) => (
         <div key={p.id} className="card flex items-center gap-3">
           {p.image && <img src={p.image} alt="" className="h-16 w-16 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="truncate font-bold">{p.name}</p>
-            <p className="text-emerald-700">{p.sale || p.price} دج</p>
+            <p className="text-violet-700">{p.sale || p.price} دج</p>
           </div>
           <button className="btn2" onClick={() => { setForm({ ...empty, ...p }); setEditing(p.id); scrollTo(0, 0); }}>تعديل</button>
           <button className="btn2 text-red-600" onClick={() => remove(p.id)}>حذف</button>

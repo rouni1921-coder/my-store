@@ -6,6 +6,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
 import { auth, db } from "../../lib/firebase";
 import { isAdmin, verify } from "../../lib/admin";
+import AdminBilling from "../../components/AdminBilling";
 
 export default function Admin() {
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function Admin() {
     }
   }
 
-  if (!user) return <p className="p-10 text-center">جاري التحميل...</p>;
+  if (!user) return <p className="p-10 text-center">جارٍ التحميل...</p>;
 
   return (
     <main className="mx-auto max-w-2xl space-y-3 p-4">
@@ -52,17 +53,21 @@ export default function Admin() {
           <button className="btn" onClick={() => verify(user).then(() => setMessage("تم الإرسال، تفقد Spam")).catch(() => setMessage("تعذر الإرسال، حاول لاحقاً"))}>أرسل رابط التأكيد</button>
         </div>
       ) : (
-        stores?.map((s) => (
+        <>
+        <AdminBilling />
+        <h2 className="text-lg font-bold">المتاجر ({stores?.length ?? 0})</h2>
+        {stores?.map((s) => (
           <div key={s.id} className="card flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate font-bold">{s.name}</p>
               <p className="truncate text-sm text-slate-500" dir="ltr">{s.slug} · {s.phone}</p>
             </div>
-            <button onClick={() => toggle(s)} className={`btn2 shrink-0 ${s.active === false ? "text-emerald-700" : "text-red-600"}`}>
+            <button onClick={() => toggle(s)} className={`btn2 shrink-0 ${s.active === false ? "text-violet-700" : "text-red-600"}`}>
               {s.active === false ? "تفعيل" : "إيقاف"}
             </button>
           </div>
-        ))
+        ))}
+        </>
       )}
     </main>
   );

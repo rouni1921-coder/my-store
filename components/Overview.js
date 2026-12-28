@@ -22,7 +22,7 @@ export default function Overview({ uid, store }) {
       <div className="grid grid-cols-3 gap-3 text-center">
         {["كل الطلبات", "طلبات جديدة", "المنتجات"].map((label, i) => (
           <div key={label} className="card">
-            <p className="text-2xl font-black text-emerald-700">{counts[i]}</p>
+            <p className="text-2xl font-black text-violet-700">{counts[i]}</p>
             <p className="text-xs text-slate-500">{label}</p>
           </div>
         ))}

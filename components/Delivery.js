@@ -16,7 +16,7 @@ export default function Delivery({ uid }) {
       .catch((e) => setMessage("تعذر التحميل: " + e.code));
   }, [uid]);
 
-  if (!rates) return <p className="text-center">{message || "جاري التحميل..."}</p>;
+  if (!rates) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
 
   function set(type, code, value) {
     const next = { ...rates[type] };

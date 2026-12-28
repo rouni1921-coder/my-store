@@ -34,7 +34,7 @@ export default function Orders({ uid, store }) {
   }
 
   if (error) return <p className="text-red-600">{error}</p>;
-  if (!list) return <p className="text-center">جاري التحميل...</p>;
+  if (!list) return <p className="text-center">جارٍ التحميل...</p>;
 
   return (
     <div className="space-y-3">
@@ -44,7 +44,7 @@ export default function Orders({ uid, store }) {
         <div key={o.id} className="card space-y-2">
           <div className="flex justify-between gap-2">
             <p className="font-bold">{o.name}</p>
-            <p className="font-bold text-emerald-700">{o.total} دج</p>
+            <p className="font-bold text-violet-700">{o.total} دج</p>
           </div>
           <p className="text-sm">{o.productName} × {o.qty}</p>
           <p className="text-sm text-slate-600">

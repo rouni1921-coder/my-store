@@ -1,0 +1,47 @@
+"use client";
+import { useEffect, useState } from "react";
+import { collection, deleteDoc, doc, getDocs, setDoc } from "firebase/firestore";
+import { db } from "../lib/firebase";
+
+export default function Coupons({ uid }) {
+  const [list, setList] = useState([]);
+  const [code, setCode] = useState("");
+  const [percent, setPercent] = useState("");
+  const [error, setError] = useState("");
+
+  const load = () => getDocs(collection(db, "stores", uid, "coupons"))
+    .then((s) => setList(s.docs.map((d) => ({ id: d.id, ...d.data() }))))
+    .catch((e) => setError("تعذر التحميل: " + e.code));
+  useEffect(() => { load(); }, [uid]);
+
+  async function add(e) {
+    e.preventDefault();
+    setError("");
+    try {
+      await setDoc(doc(db, "stores", uid, "coupons", code), { percent: Number(percent), active: true });
+      setCode("");
+      setPercent("");
+      load();
+    } catch (err) {
+      setError("تعذر الحفظ: " + err.code);
+    }
+  }
+
+  return (
+    <div className="space-y-3">
+      <form onSubmit={add} className="card space-y-3">
+        <p className="font-bold">قسيمة جديدة</p>
+        <input className="input" dir="ltr" required pattern="[A-Z0-9]{3,20}" placeholder="RAMADAN10" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().trim())} />
+        <input className="input" type="number" min="1" max="90" step="1" required placeholder="نسبة التخفيض %" value={percent} onChange={(e) => setPercent(e.target.value)} />
+        {error && <p className="text-red-600">{error}</p>}
+        <button className="btn">إضافة</button>
+      </form>
+      {list.map((c) => (
+        <div key={c.id} className="card flex items-center justify-between">
+          <p><b dir="ltr">{c.id}</b> · {c.percent}%</p>
+          <button className="btn2 text-red-600" onClick={async () => { await deleteDoc(doc(db, "stores", uid, "coupons", c.id)); load(); }}>حذف</button>
+        </div>
+      ))}
+    </div>
+  );
+}
