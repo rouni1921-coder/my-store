@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { collection, doc, getDoc, getDocs, serverTimestamp, writeBatch } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 import { wilayas } from "../../../lib/wilayas";
+import { loadCommunes } from "../../../lib/communes";
 
 export default function Storefront() {
   const { slug } = useParams();
@@ -68,7 +69,12 @@ function OrderForm({ data, product, back }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const [communes, setCommunes] = useState(null);
+  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value, ...(e.target.name === "wilaya" && { commune: "" }) });
+
+  useEffect(() => {
+    if (!digital) loadCommunes().then(setCommunes).catch(() => setError("تعذر تحميل البلديات، حدّث الصفحة"));
+  }, [digital]);
 
   const unitPrice = product.sale || product.price;
   const qty = Number(form.qty);
@@ -127,7 +133,10 @@ function OrderForm({ data, product, back }) {
               <option value="">اختر الولاية</option>
               {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} - {w.name}</option>)}
             </select>
-            <input className="input" name="commune" required maxLength={60} placeholder="البلدية" value={form.commune} onChange={change} />
+            <select className="input" name="commune" required value={form.commune} onChange={change} disabled={!form.wilaya || !communes}>
+              <option value="">{form.wilaya ? "اختر البلدية" : "اختر الولاية أولاً"}</option>
+              {communes?.c[form.wilaya]?.map(([ar, fr]) => <option key={fr} value={ar}>{ar} - {fr}</option>)}
+            </select>
             <select className="input" name="type" value={form.type} onChange={change}>
               <option value="home">التوصيل للمنزل</option>
               <option value="desk">التوصيل للمكتب (Stop Desk)</option>

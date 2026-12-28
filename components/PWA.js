@@ -8,7 +8,7 @@ export default function PWA() {
 
   useEffect(() => {
     navigator.serviceWorker?.register("/sw.js").catch(() => {});
-    const onInstall = (e) => { e.preventDefault(); setInstall(e); };
+    const onInstall = (e) => { e.preventDefault(); window.installEvent = e; setInstall(e); };
     async function check() {
       if (VERSION === "dev" || document.hidden) return;
       try {

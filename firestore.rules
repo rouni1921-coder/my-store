@@ -44,6 +44,12 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
           && request.resource.data.active is bool);
 
+      // صاحب المتجر يتحكم في كل البيانات الفرعية لمتجره، بما فيها المضافة مستقبلاً
+      // (لا تشمل وثيقة المتجر نفسها، حتى لا يفعّل التاجر حسابه الموقوف)
+      match /{sub}/{rest=**} {
+        allow read, write: if isOwner(uid);
+      }
+
       match /products/{id} {
         allow read: if true;
         allow delete: if isOwner(uid);

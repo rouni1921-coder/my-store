@@ -12,6 +12,7 @@ import Products from "../../components/Products";
 import Orders from "../../components/Orders";
 import Delivery from "../../components/Delivery";
 import Couriers from "../../components/Couriers";
+import QuickBar from "../../components/QuickBar";
 
 const tabs = [
   ["home", "🏠", "الرئيسية", Overview],
@@ -70,6 +71,7 @@ export default function Dashboard() {
         {store.active === false && (
           <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
         )}
+        <QuickBar slug={store.slug} go={setTab} />
         <main className="mx-auto max-w-3xl p-4 pb-28">
           <Current uid={user.uid} user={user} store={store} />
         </main>
