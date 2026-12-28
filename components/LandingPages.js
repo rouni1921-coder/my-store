@@ -24,7 +24,7 @@ export default function LandingPages({ uid, store }) {
           {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
-      {id && <PageForm key={id} uid={uid} id={id} link={`/s/${store.slug}?p=${id}`} />}
+      {id && <PageForm key={id} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
     </div>
   );
 }

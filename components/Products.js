@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, documentId, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { shrinkImage } from "../lib/image";
+import { cdn, uploadImage } from "../lib/image";
 
-const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "" };
+const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "", video: "" };
 
 export default function Products({ uid }) {
   const [list, setList] = useState(null);
@@ -12,17 +12,27 @@ export default function Products({ uid }) {
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const col = () => collection(db, "stores", uid, "products");
+  const [more, setMore] = useState(false);
+  const [search, setSearch] = useState("");
+  const [uploading, setUploading] = useState(false);
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  async function load() {
+  // 20 منتجاً في كل مرة. البحث يطابق بداية الاسم
+  async function load(term = search, after = null) {
+    const parts = term
+      ? [where("name", ">=", term), where("name", "<=", term + "\uf8ff"), orderBy("name")]
+      : [orderBy(documentId())];
+    if (after) parts.push(startAfter(term ? after.name : after.id));
     try {
-      const snap = await getDocs(col());
-      setList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const snap = await getDocs(query(col(), ...parts, limit(20)));
+      const found = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      setList((l) => (after ? [...l, ...found] : found));
+      setMore(found.length === 20);
     } catch (e) {
       setError("تعذر التحميل: " + e.code);
     }
   }
-  useEffect(() => { load(); }, [uid]);
+  useEffect(() => { load(""); }, [uid]);
 
   function reset() { setForm(empty); setEditing(null); }
 
@@ -31,7 +41,7 @@ export default function Products({ uid }) {
     setError("");
     const data = {
       name: form.name.trim(), price: Number(form.price), sale: Number(form.sale || 0),
-      description: form.description.trim(), image: form.image, type: form.type,
+      description: form.description.trim(), image: form.image, type: form.type, video: (form.video || "").trim(),
       bump: form.bump || "", bumpPrice: form.bump ? Number(form.bumpPrice) : 0,
     };
     if (data.sale >= data.price) return setError("سعر التخفيض يجب أن يكون أقل من السعر");
@@ -49,13 +59,15 @@ export default function Products({ uid }) {
     const file = e.target.files[0];
     e.target.value = "";
     if (!file) return;
+    setUploading(true);
+    setError("");
     try {
-      const image = await shrinkImage(file);
+      const image = await uploadImage(file);
       setForm((f) => ({ ...f, image }));
-      setError("");
     } catch (err) {
-      setError("تعذرت قراءة الصورة، جرب صورة أخرى");
+      setError("تعذر رفع الصورة: " + err.message);
     }
+    setUploading(false);
   }
 
   async function remove(id) {
@@ -75,34 +87,40 @@ export default function Products({ uid }) {
         </div>
         <textarea className="input" name="description" maxLength={2000} rows={3} placeholder="الوصف" value={form.description} onChange={change} />
         <label className="btn2 block cursor-pointer">
-          {form.image ? "تغيير الصورة" : "رفع صورة من الهاتف"}
-          <input type="file" accept="image/*" className="hidden" onChange={pick} />
+          {uploading ? "جارٍ رفع الصورة..." : form.image ? "تغيير الصورة" : "رفع صورة من الهاتف"}
+          <input type="file" accept="image/*" className="hidden" disabled={uploading} onChange={pick} />
         </label>
         {form.image && (
           <div className="flex items-center gap-3">
-            <img src={form.image} alt="" className="h-20 w-20 rounded-lg object-cover" />
+            <img src={cdn(form.image, 200)} alt="" className="h-20 w-20 rounded-lg object-cover" />
             <button type="button" className="btn2 text-red-600" onClick={() => setForm({ ...form, image: "" })}>حذف الصورة</button>
           </div>
         )}
+        <input className="input" name="video" type="url" dir="ltr" maxLength={500} pattern="https://.*" placeholder="رابط فيديو (YouTube, TikTok, Facebook, Instagram)" value={form.video || ""} onChange={change} />
         <select className="input" name="type" value={form.type} onChange={change}>
           <option value="physical">منتج ملموس</option>
           <option value="digital">منتج رقمي</option>
         </select>
         <select className="input" name="bump" value={form.bump} onChange={change}>
           <option value="">بدون عرض إضافي (Order Bump)</option>
+          {form.bump && !list?.some((p) => p.id === form.bump) && <option value={form.bump}>المنتج المقترح الحالي</option>}
           {list?.filter((p) => p.id !== editing && p.type === form.type).map((p) => <option key={p.id} value={p.id}>اقترح معه: {p.name}</option>)}
         </select>
         {form.bump && <input className="input" name="bumpPrice" type="number" min="1" step="1" required placeholder="سعره داخل العرض دج" value={form.bumpPrice || ""} onChange={change} />}
         {error && <p className="text-red-600">{error}</p>}
-        <button className="btn">{editing ? "حفظ التعديل" : "إضافة"}</button>
+        <button className="btn" disabled={uploading}>{editing ? "حفظ التعديل" : "إضافة"}</button>
         {editing && <button type="button" className="btn2 w-full" onClick={reset}>إلغاء</button>}
       </form>
 
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); const term = e.target.q.value.trim(); setSearch(term); load(term); }}>
+        <input className="input" name="q" placeholder="ابحث بأول حروف اسم المنتج" />
+        <button className="btn2 shrink-0">بحث</button>
+      </form>
       {list === null && <p className="text-center">جارٍ التحميل...</p>}
-      {list?.length === 0 && <p className="text-center text-slate-500">لا توجد منتجات بعد.</p>}
+      {list?.length === 0 && <p className="text-center text-slate-500">{search ? "لا توجد نتيجة." : "لا توجد منتجات بعد."}</p>}
       {list?.map((p) => (
         <div key={p.id} className="card flex items-center gap-3">
-          {p.image && <img src={p.image} alt="" className="h-16 w-16 rounded-lg object-cover" />}
+          {p.image && <img src={cdn(p.image, 200)} loading="lazy" alt="" className="h-16 w-16 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1">
             <p className="truncate font-bold">{p.name}</p>
             <p className="text-violet-700">{p.sale || p.price} دج</p>
@@ -111,6 +129,7 @@ export default function Products({ uid }) {
           <button className="btn2 text-red-600" onClick={() => remove(p.id)}>حذف</button>
         </div>
       ))}
+      {more && <button className="btn2 w-full" onClick={() => load(search, list[list.length - 1])}>عرض المزيد</button>}
     </div>
   );
 }
