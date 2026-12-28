@@ -1,0 +1,44 @@
+"use client";
+import { useEffect, useState } from "react";
+import { VERSION } from "../lib/version";
+
+export default function PWA() {
+  const [update, setUpdate] = useState(false);
+  const [install, setInstall] = useState(null);
+
+  useEffect(() => {
+    navigator.serviceWorker?.register("/sw.js").catch(() => {});
+    const onInstall = (e) => { e.preventDefault(); setInstall(e); };
+    async function check() {
+      if (VERSION === "dev" || document.hidden) return;
+      try {
+        const res = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
+        const { v } = await res.json();
+        if (v !== VERSION) setUpdate(true);
+      } catch {}
+    }
+    check();
+    const timer = setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("beforeinstallprompt", onInstall);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("beforeinstallprompt", onInstall);
+    };
+  }, []);
+
+  if (!update && !install) return null;
+  return (
+    <div className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md rounded-2xl bg-slate-900 p-3 text-white shadow-xl">
+      {update ? (
+        <button className="btn" onClick={() => location.reload()}>يوجد تحديث جديد، اضغط للتحديث</button>
+      ) : (
+        <div className="flex gap-2">
+          <button className="btn" onClick={async () => { await install.prompt(); setInstall(null); }}>ثبّت التطبيق</button>
+          <button className="px-3" onClick={() => setInstall(null)}>لاحقاً</button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
   "name": "my-store",
   "private": true,
   "scripts": {
-    "prebuild": "mkdir -p app && cp layout.js page.js globals.css app/",
+    "prebuild": "node prebuild.mjs",
     "build": "next build",
     "start": "next start"
   },

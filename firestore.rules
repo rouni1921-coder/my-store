@@ -1,0 +1,110 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'rouni1921@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function storePath(uid) { return /databases/$(database)/documents/stores/$(uid); }
+
+    function validStore(d) {
+      return d.name is string && d.name.size() <= 60
+        && d.phone is string && d.phone.size() <= 15
+        && d.wilaya is int && d.wilaya >= 1 && d.wilaya <= 69;
+    }
+
+    match /slugs/{slug} {
+      allow get: if true;
+      allow create: if request.auth != null
+        && slug.matches('^[a-z0-9-]{3,30}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && getAfter(storePath(request.auth.uid)).data.slug == slug;
+    }
+
+    match /stores/{uid} {
+      allow get: if true;
+      allow list: if isAdmin();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['name','phone','wilaya','slug','active','createdAt'])
+        && validStore(request.resource.data)
+        && request.resource.data.active == true
+        && getAfter(/databases/$(database)/documents/slugs/$(request.resource.data.slug)).data.uid == uid;
+
+      allow update: if (isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','wilaya','slug'])
+          && validStore(request.resource.data)
+          && (!('slug' in resource.data) || request.resource.data.slug == resource.data.slug)
+          && getAfter(/databases/$(database)/documents/slugs/$(request.resource.data.slug)).data.uid == uid)
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+          && request.resource.data.active is bool);
+
+      match /products/{id} {
+        allow read: if true;
+        allow delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['name','price','sale','description','image','type'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 100
+          && request.resource.data.price is int && request.resource.data.price > 0
+          && request.resource.data.sale is int && request.resource.data.sale >= 0
+          && request.resource.data.sale < request.resource.data.price
+          && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+          && request.resource.data.image is string && request.resource.data.image.size() <= 1000
+          && request.resource.data.type in ['physical','digital'];
+      }
+
+      match /config/rates {
+        allow read: if true;
+        allow write: if isOwner(uid);
+      }
+
+      match /private/{id} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /orders/{id} {
+        function product() { return get(/databases/$(database)/documents/stores/$(uid)/products/$(request.resource.data.productId)).data; }
+        function priceOk(d, p) {
+          return d.unitPrice == (p.sale > 0 ? p.sale : p.price)
+            && d.productName == p.name
+            && d.total == d.unitPrice * d.qty + d.fee;
+        }
+        function deliveryOk(d, p) {
+          return p.type == 'digital'
+            ? d.type == 'digital' && d.fee == 0 && d.wilaya == 0 && d.commune == ''
+            : d.type in ['home','desk'] && d.wilaya >= 1 && d.wilaya <= 69
+              && d.fee == get(/databases/$(database)/documents/stores/$(uid)/config/rates).data[d.type][string(d.wilaya)];
+        }
+
+        allow read, delete: if isOwner(uid);
+        allow update: if isOwner(uid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status in ['new','confirmed','shipping','cancelled'];
+        allow create: if request.resource.data.keys().hasOnly(['productId','productName','qty','unitPrice','fee','total','type','wilaya','commune','name','phone','status','createdAt'])
+          && request.resource.data.status == 'new'
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 10
+          && request.resource.data.wilaya is int
+          && request.resource.data.name is string && request.resource.data.name.size() <= 60
+          && request.resource.data.commune is string && request.resource.data.commune.size() <= 60
+          && request.resource.data.phone.matches('^0[5-7][0-9]{8}$')
+          && get(storePath(uid)).data.get('active', true) == true
+          && getAfter(/databases/$(database)/documents/orderLocks/$(uid + '_' + request.resource.data.phone)).data.at == request.time
+          && priceOk(request.resource.data, product())
+          && deliveryOk(request.resource.data, product());
+      }
+    }
+
+    // طلب واحد لكل رقم هاتف كل 10 دقائق في نفس المتجر
+    match /orderLocks/{id} {
+      allow create: if request.resource.data.at == request.time;
+      allow update: if request.resource.data.at == request.time
+        && request.time > resource.data.at + duration.value(10, 'm');
+    }
+  }
+}

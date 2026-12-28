@@ -1,0 +1,64 @@
+"use client";
+import { useEffect, useState } from "react";
+import { collection, doc, getDocs, limit, orderBy, query, updateDoc } from "firebase/firestore";
+import { db } from "../lib/firebase";
+import { wilayas } from "../lib/wilayas";
+
+const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", cancelled: "ملغى" };
+const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
+
+export default function Orders({ uid }) {
+  const [list, setList] = useState(null);
+  const [size, setSize] = useState(20);
+  const [error, setError] = useState("");
+
+  async function load() {
+    try {
+      const q = query(collection(db, "stores", uid, "orders"), orderBy("createdAt", "desc"), limit(size));
+      const snap = await getDocs(q);
+      setList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    } catch (e) {
+      setError("تعذر التحميل: " + e.code);
+    }
+  }
+  useEffect(() => { load(); }, [uid, size]);
+
+  async function setStatus(id, status) {
+    try {
+      await updateDoc(doc(db, "stores", uid, "orders", id), { status });
+      setList((l) => l.map((o) => (o.id === id ? { ...o, status } : o)));
+    } catch (e) {
+      setError("تعذر التعديل: " + e.code);
+    }
+  }
+
+  if (error) return <p className="text-red-600">{error}</p>;
+  if (!list) return <p className="text-center">جاري التحميل...</p>;
+
+  return (
+    <div className="space-y-3">
+      <button className="btn2 w-full" onClick={load}>تحديث القائمة</button>
+      {list.length === 0 && <p className="text-center text-slate-500">لا توجد طلبات بعد.</p>}
+      {list.map((o) => (
+        <div key={o.id} className="card space-y-2">
+          <div className="flex justify-between gap-2">
+            <p className="font-bold">{o.name}</p>
+            <p className="font-bold text-emerald-700">{o.total} دج</p>
+          </div>
+          <p className="text-sm">{o.productName} × {o.qty}</p>
+          <p className="text-sm text-slate-600">
+            {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}
+            {" · "}{o.createdAt?.toDate().toLocaleString("ar-DZ")}
+          </p>
+          <div className="flex gap-2">
+            <a className="btn2" href={"tel:" + o.phone} dir="ltr">{o.phone}</a>
+            <select className="input" value={o.status} onChange={(e) => setStatus(o.id, e.target.value)}>
+              {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            </select>
+          </div>
+        </div>
+      ))}
+      {list.length === size && <button className="btn2 w-full" onClick={() => setSize(size + 20)}>المزيد</button>}
+    </div>
+  );
+}
