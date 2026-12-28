@@ -1,0 +1,28 @@
+// أيقونات خطية بسيطة
+const paths = {
+  home: "M4 18a8 8 0 1 1 16 0M12 16l4-5M3 18h18",
+  orders: "M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01",
+  carts: "M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01M10 9l5 4M15 9l-5 4",
+  products: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
+  design: "M12 3a9 9 0 1 0 0 18c2 0 1-2 2-3s7 1 7-4a9 9 0 0 0-9-11zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
+  business: "M4 9h16v11H4zM6 6h12M8 3h8",
+  couriers: "M3 6h11v11H3zM14 10h4l3 3v4h-7M7 19h.01M17 19h.01",
+  coupons: "M3 12V4h8l10 10-7 7zM7.5 8h.01",
+  pages: "M6 3h9l4 4v14H6zM12 10v7M9 14l3 3 3-3",
+  subscription: "M3 6h18v12H3zM3 10h18",
+  settings: "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5",
+  user: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 21a8 8 0 0 1 16 0",
+  share: "M18 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM6 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM8.5 10.5l7-3M8.5 13.5l7 3",
+  link: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  pixel: "M3 11v3h4l8 4V7l-8 4zM18 9a5 5 0 0 1 0 7",
+};
+
+export default function Icon({ name, className = "h-6 w-6" }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={paths[name]} />
+    </svg>
+  );
+}

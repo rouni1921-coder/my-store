@@ -4,10 +4,10 @@ import { collection, doc, getDocs, query, where, writeBatch } from "firebase/fir
 import { db } from "../lib/firebase";
 import { useDoc } from "../lib/useDoc";
 
-const fields = [["holder", "اسم صاحب الحساب"], ["ccp", "رقم CCP"], ["rip", "RIP (BaridiMob)"], ["monthly", "سعر الاشتراك الشهري دج"], ["yearly", "سعر الاشتراك السنوي دج"]];
+const fields = [["holder", "اسم صاحب الحساب"], ["ccp", "رقم CCP"], ["rip", "RIP (BaridiMob)"], ["monthly", "سعر الاشتراك الشهري دج"], ["quarterly", "سعر اشتراك 3 أشهر دج"], ["yearly", "سعر الاشتراك السنوي دج"]];
 
 export default function AdminBilling() {
-  const { data, change, save, message } = useDoc("platform/payment", { holder: "", ccp: "", rip: "", monthly: "", yearly: "" });
+  const { data, change, save, message } = useDoc("platform/payment", { holder: "", ccp: "", rip: "", monthly: "", quarterly: "", yearly: "" });
   const [pending, setPending] = useState([]);
   const [error, setError] = useState("");
 
@@ -22,7 +22,7 @@ export default function AdminBilling() {
     const batch = writeBatch(db);
     batch.update(doc(db, "payments", p.id), { status: ok ? "approved" : "rejected" });
     if (ok) {
-      const days = p.plan === "سنوي" ? 365 : 30;
+      const days = p.plan === "سنوي" ? 365 : p.plan === "3 أشهر" ? 90 : 30;
       batch.update(doc(db, "stores", p.uid), { plan: p.plan, planUntil: Date.now() + days * 86400000, active: true });
     }
     try {

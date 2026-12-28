@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, limit, orderBy, query, updateDoc } from "firebase/firestore";
+import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";
@@ -8,14 +8,17 @@ import ShipButton from "./ShipButton";
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", cancelled: "ملغى" };
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
 
-export default function Orders({ uid, store }) {
+export default function Orders({ uid, store, search }) {
   const [list, setList] = useState(null);
   const [size, setSize] = useState(20);
   const [error, setError] = useState("");
 
   async function load() {
     try {
-      const q = query(collection(db, "stores", uid, "orders"), orderBy("createdAt", "desc"), limit(size));
+      const orders = collection(db, "stores", uid, "orders");
+      // رقم الهاتف الكامل يبحث في كل الطلبات، والاسم يبحث في المعروضة
+      const byPhone = /^0[5-7][0-9]{8}$/.test(search || "");
+      const q = byPhone ? query(orders, where("phone", "==", search)) : query(orders, orderBy("createdAt", "desc"), limit(search ? 200 : size));
       const snap = await getDocs(q);
       setList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
     } catch (e) {
@@ -23,6 +26,8 @@ export default function Orders({ uid, store }) {
     }
   }
   useEffect(() => { load(); }, [uid, size]);
+
+  const shown = list?.filter((o) => !search || o.phone.includes(search) || o.name.includes(search));
 
   async function setStatus(id, status) {
     try {
@@ -39,8 +44,9 @@ export default function Orders({ uid, store }) {
   return (
     <div className="space-y-3">
       <button className="btn2 w-full" onClick={load}>تحديث القائمة</button>
-      {list.length === 0 && <p className="text-center text-slate-500">لا توجد طلبات بعد.</p>}
-      {list.map((o) => (
+      {search && <p className="text-sm text-slate-600">نتائج البحث عن: {search}</p>}
+      {shown.length === 0 && <p className="text-center text-slate-500">{search ? "لا توجد نتيجة." : "لا توجد طلبات بعد."}</p>}
+      {shown.map((o) => (
         <div key={o.id} className="card space-y-2">
           <div className="flex justify-between gap-2">
             <p className="font-bold">{o.name}</p>
@@ -61,7 +67,7 @@ export default function Orders({ uid, store }) {
           </div>
         </div>
       ))}
-      {list.length === size && <button className="btn2 w-full" onClick={() => setSize(size + 20)}>المزيد</button>}
+      {!search && list.length === size && <button className="btn2 w-full" onClick={() => setSize(size + 20)}>المزيد</button>}
     </div>
   );
 }

@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+@theme {
+  --color-brand-700: #6d3a91;
+  --color-brand-900: #4a2668;
+}
+
 @layer components {
   .input { @apply w-full rounded-xl border border-slate-300 bg-white p-3 outline-none focus:border-violet-600; }
   .btn { @apply block w-full rounded-xl bg-violet-600 p-3 text-center font-bold text-white disabled:opacity-50; }

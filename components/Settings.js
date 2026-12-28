@@ -1,19 +1,12 @@
 "use client";
 import { useState } from "react";
 import { doc, updateDoc } from "firebase/firestore";
-import { db } from "../lib/firebase";
+import { sendPasswordResetEmail } from "firebase/auth";
+import { auth, db } from "../lib/firebase";
+import Icon from "./Icon";
 import { wilayas } from "../lib/wilayas";
 import { useDoc } from "../lib/useDoc";
 import Delivery from "./Delivery";
-
-function Card({ title, children }) {
-  return (
-    <details className="card">
-      <summary className="cursor-pointer text-lg font-bold">{title}</summary>
-      <div className="mt-4">{children}</div>
-    </details>
-  );
-}
 
 function Info({ uid, store, setStore }) {
   const [form, setForm] = useState({ name: store.name, phone: store.phone, wilaya: store.wilaya });
@@ -55,13 +48,88 @@ function Pixels({ uid }) {
   );
 }
 
-export default function Settings(props) {
+function Account({ user }) {
+  const [message, setMessage] = useState("");
   return (
     <div className="space-y-3">
-      <Card title="🏪 معلومات المتجر"><Info {...props} /></Card>
-      <Card title="🚚 أسعار الشحن (69 ولاية)"><Delivery uid={props.uid} /></Card>
-      <Card title="📣 بيكسل الإعلانات"><Pixels uid={props.uid} /></Card>
-      <button className="card w-full text-right text-lg font-bold" onClick={() => props.go("couriers")}>🔑 الربط مع شركات التوصيل ←</button>
+      <p dir="ltr" className="text-center">{user.email}</p>
+      <button className="btn" onClick={() => sendPasswordResetEmail(auth, user.email)
+        .then(() => setMessage("أرسلنا رابط تغيير كلمة المرور إلى بريدك"))
+        .catch(() => setMessage("تعذر الإرسال، حاول لاحقاً"))}>تغيير كلمة المرور</button>
+      {message && <p className="text-center">{message}</p>}
+    </div>
+  );
+}
+
+function StoreLink({ store }) {
+  return (
+    <div className="space-y-3 text-center">
+      <p dir="ltr" className="break-all">{location.origin}/s/{store.slug}</p>
+      <a className="btn" href={"/s/" + store.slug} target="_blank">فتح المتجر</a>
+    </div>
+  );
+}
+
+// [المعرف، المجموعة، الأيقونة، العنوان، الوصف، المكون أو null للانتقال إلى القسم]
+const cards = [
+  ["account", "الحساب", "user", "الحساب الشخصي", "معلومات الحساب وكلمة المرور", Account],
+  ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في Rouni", null],
+  ["info", "المتجر", "home", "معلومات المتجر", "الاسم والهاتف والولاية", Info],
+  ["link", "المتجر", "link", "رابط المتجر الإلكتروني", "رابط متجرك لمشاركته مع الزبائن", StoreLink],
+  ["design", "المتجر", "design", "تصميم المتجر", "اللوغو والألوان وصورة الغلاف", null],
+  ["rates", "التوصيل", "couriers", "أسعار الشحن والتوصيل", "أسعار المنزل والمكتب لكل ولاية", ({ uid }) => <Delivery uid={uid} />],
+  ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "مفاتيح Yalidine وZR وNOEST وEcotrack", null],
+  ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "ربط بيكسل فيسبوك بمتجرك", Pixels],
+  ["coupons", "التسويق", "coupons", "القسائم والتخفيضات", "أكواد التخفيض للزبائن", null],
+  ["pages", "التسويق", "pages", "صفحات الهبوط", "صفحة خاصة لكل منتج", null],
+];
+const groups = ["الحساب", "المتجر", "التوصيل", "التسويق"];
+
+export default function Settings(props) {
+  const [group, setGroup] = useState("الكل");
+  const [selected, setSelected] = useState(null);
+
+  if (selected) {
+    const [, , , title, , Panel] = selected;
+    return (
+      <div className="space-y-3">
+        <button className="btn2" onClick={() => setSelected(null)}>→ كل الإعدادات</button>
+        <div className="card space-y-4">
+          <p className="text-lg font-bold text-brand-700">{title}</p>
+          <Panel {...props} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="card">
+        <h1 className="text-lg font-bold text-brand-700">الإعدادات</h1>
+        <p className="text-slate-600">قم بإدارة إعدادات متجرك وتخصيص تجربة زبائنك</p>
+      </div>
+      <div className="card flex gap-1 overflow-x-auto p-0">
+        {["الكل", ...groups].map((g) => (
+          <button key={g} onClick={() => setGroup(g)}
+            className={`shrink-0 border-b-2 px-5 py-3 ${group === g ? "border-brand-700 bg-violet-50 font-bold text-brand-700" : "border-transparent text-slate-600"}`}>{g}</button>
+        ))}
+      </div>
+      {groups.filter((g) => group === "الكل" || group === g).map((g) => (
+        <section key={g}>
+          <h2 className="mb-2 font-bold text-brand-700">{g}</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {cards.filter((c) => c[1] === g).map((c) => (
+              <button key={c[0]} className="card flex items-start gap-3 text-right hover:border-brand-700" onClick={() => (c[5] ? setSelected(c) : props.go(c[0]))}>
+                <span className="rounded-xl bg-violet-50 p-3 text-brand-700"><Icon name={c[2]} /></span>
+                <span>
+                  <span className="block font-bold text-brand-700">{c[3]}</span>
+                  <span className="block text-sm text-slate-500">{c[4]}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
