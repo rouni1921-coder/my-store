@@ -18,5 +18,11 @@ android {
             keyPassword System.getenv("KEYSTORE_PASSWORD")
         }
     }
+    // كل نكهة تطبيق مستقل باسمه ولوغوه، ويمكن تثبيتهما معاً
+    flavorDimensions "brand"
+    productFlavors {
+        rouni { dimension "brand" }
+        homez { dimension "brand"; applicationId "dz.rounishop.homez" }
+    }
     buildTypes { release { signingConfig signingConfigs.release } }
 }

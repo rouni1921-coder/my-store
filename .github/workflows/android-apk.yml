@@ -24,8 +24,8 @@ jobs:
           PASS=$(openssl rand -hex 16)
           echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
           keytool -genkeypair -keystore "$RUNNER_TEMP/rouni.jks" -storepass "$PASS" -keypass "$PASS" -alias rouni -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Rouni Shop, C=DZ"
-      - run: gradle -p android assembleRelease --no-daemon
-      - run: cp android/app/build/outputs/apk/release/app-release.apk RouniShop.apk
+      - run: gradle -p android assembleRouniRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/rouni/release/app-rouni-release.apk RouniShop.apk
       - run: gh release create "app-$GITHUB_RUN_NUMBER" RouniShop.apk --title "روني شوب (أندرويد)" --notes "حمّل ملف RouniShop.apk وثبته على هاتف أندرويد"
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">روني شوب</string>
     <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:statusBarColor">#4a2668</item>
         <item name="android:windowBackground">#4a2668</item>

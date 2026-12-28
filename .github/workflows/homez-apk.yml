@@ -1,0 +1,31 @@
+name: Build homez APK
+on:
+  push:
+    branches: [main]
+    paths: [android/app/src/homez/**, .github/workflows/homez-apk.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      # مفتاح توقيع مؤقت لكل بناء (لا يُحفظ)
+      - run: |
+          echo "KEYSTORE=$RUNNER_TEMP/rouni.jks" >> "$GITHUB_ENV"
+          PASS=$(openssl rand -hex 16)
+          echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/rouni.jks" -storepass "$PASS" -keypass "$PASS" -alias rouni -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Rouni Shop, C=DZ"
+      - run: gradle -p android assembleHomezRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/homez/release/app-homez-release.apk homez.apk
+      - run: gh release create "homez-$GITHUB_RUN_NUMBER" --latest=false homez.apk --title "homez ezy life (أندرويد)" --notes "حمّل ملف homez.apk وثبته على هاتف أندرويد"
+        env:
+          GH_TOKEN: ${{ github.token }}
