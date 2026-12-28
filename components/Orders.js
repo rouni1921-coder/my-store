@@ -52,7 +52,7 @@ export default function Orders({ uid, store, search }) {
             <p className="font-bold">{o.name}</p>
             <p className="font-bold text-violet-700">{o.total} دج</p>
           </div>
-          <p className="text-sm">{o.productName} × {o.qty}</p>
+          <p className="text-sm">{o.productName} × {o.qty}{o.bumpName ? ` + ${o.bumpName}` : ""}</p>
           <p className="text-sm text-slate-600">
             {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}
             {" · "}{o.createdAt?.toDate().toLocaleString("ar-DZ")}

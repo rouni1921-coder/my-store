@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth } from "../../lib/firebase";
+import { authError } from "../../lib/authErrors";
 
 export default function Login() {
   const router = useRouter();
@@ -19,8 +20,8 @@ export default function Login() {
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
       router.push("/dashboard");
-    } catch {
-      setMessage("البريد أو كلمة السر خطأ");
+    } catch (err) {
+      setMessage(authError(err));
       setBusy(false);
     }
   }

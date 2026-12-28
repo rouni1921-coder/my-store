@@ -14,7 +14,7 @@ export default function Home() {
     <main>
       <section className="bg-gradient-to-b from-violet-900 to-violet-700 px-5 py-16 text-center text-white">
         <img src="/icon.svg" alt="" className="mx-auto mb-4 h-16 w-16 rounded-2xl" />
-        <p className="mb-2 text-2xl font-black">Rouni</p>
+        <p className="mb-2 text-2xl font-black">Rouni Shop</p>
         <h1 className="mx-auto max-w-2xl text-4xl font-black leading-snug">متجرك الإلكتروني جاهز في دقائق</h1>
         <p className="mx-auto mt-4 max-w-xl text-violet-100">منصة جزائرية لإدارة المنتجات والطلبيات والتوصيل في مكان واحد.</p>
         <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3">

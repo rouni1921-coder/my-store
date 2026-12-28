@@ -5,7 +5,7 @@ import { collection, doc, getDoc, getDocs, serverTimestamp, setDoc, writeBatch }
 import { db } from "../../../lib/firebase";
 import { wilayas } from "../../../lib/wilayas";
 import { loadCommunes } from "../../../lib/communes";
-import { startPixel, track } from "../../../lib/pixel";
+import { startPixel, startTikTok, track } from "../../../lib/pixel";
 
 export default function Storefront() {
   const { slug } = useParams();
@@ -31,6 +31,7 @@ export default function Storefront() {
         const wanted = list.find((p) => p.id === new URLSearchParams(location.search).get("p"));
         if (wanted) setProduct(wanted);
         startPixel(pixels?.data()?.facebook);
+        startTikTok(pixels?.data()?.tiktok);
         setData({
           uid, store: store.data(), design: design?.data() || {},
           products: list,
@@ -53,7 +54,8 @@ export default function Storefront() {
       {data.design.banner?.startsWith("https://") && <img src={data.design.banner} alt="" className="mb-3 max-h-60 w-full rounded-2xl object-cover" />}
       <h1 className="mb-4 text-center text-2xl font-black" style={{ color }}>{data.store.name}</h1>
       {product ? (
-        <OrderForm key={product.id} data={data} product={product} color={color} back={() => setProduct(null)} />
+        <OrderForm key={product.id} data={data} product={product} color={color}
+          extra={data.products.find((p) => p.id === product.bump && p.type === product.type)} back={() => setProduct(null)} />
       ) : (
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {data.products.length === 0 && <p className="col-span-full text-center">لا توجد منتجات بعد.</p>}
@@ -74,7 +76,8 @@ export default function Storefront() {
   );
 }
 
-function OrderForm({ data, product, color, back }) {
+function OrderForm({ data, product, extra, color, back }) {
+  const [addExtra, setAddExtra] = useState(false);
   const digital = product.type === "digital";
   const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", type: "home", qty: 1, website: "" });
   const [error, setError] = useState("");
@@ -95,7 +98,8 @@ function OrderForm({ data, product, color, back }) {
   const [couponMessage, setCouponMessage] = useState("");
   const [page, setPage] = useState(null);
   const discount = coupon ? Math.floor((unitPrice * qty * coupon.percent) / 100) : 0;
-  const total = unitPrice * qty - discount + (fee ?? 0);
+  const bumpPrice = addExtra && extra ? product.bumpPrice : 0;
+  const total = unitPrice * qty - discount + bumpPrice + (fee ?? 0);
 
   useEffect(() => {
     getDoc(doc(db, "stores", data.uid, "pages", product.id)).then((s) => setPage(s.data())).catch(() => {});
@@ -134,6 +138,7 @@ function OrderForm({ data, product, color, back }) {
       batch.set(doc(collection(db, "stores", data.uid, "orders")), {
         productId: product.id, productName: product.name, qty, unitPrice, fee, total,
         coupon: coupon?.id || "", discount,
+        ...(bumpPrice > 0 && { bumpName: extra.name, bumpPrice }),
         type: digital ? "digital" : form.type,
         wilaya: digital ? 0 : Number(form.wilaya),
         commune: digital ? "" : form.commune.trim(),
@@ -201,9 +206,17 @@ function OrderForm({ data, product, color, back }) {
           <button type="button" className="btn2 shrink-0" onClick={applyCoupon}>تطبيق</button>
         </div>
         {couponMessage && <p className="text-sm">{couponMessage}</p>}
+        {extra && (
+          <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 p-3">
+            <input type="checkbox" className="h-5 w-5" checked={addExtra} onChange={(e) => setAddExtra(e.target.checked)} />
+            {extra.image && <img src={extra.image} alt="" className="h-14 w-14 rounded-lg object-cover" />}
+            <span><b>أضف {extra.name}</b><br />بـ {product.bumpPrice} دج فقط</span>
+          </label>
+        )}
         <div className="rounded-xl bg-slate-100 p-3">
           <p>المنتج: {unitPrice * qty} دج</p>
           {discount > 0 && <p>التخفيض: -{discount} دج</p>}
+          {bumpPrice > 0 && <p>{extra.name}: {bumpPrice} دج</p>}
           {!digital && <p>التوصيل: {!form.wilaya ? "اختر الولاية" : fee === undefined ? "غير متاح" : fee + " دج"}</p>}
           <p className="text-lg font-black">المجموع: {total} دج</p>
         </div>

@@ -31,7 +31,9 @@ export default function StoreSetup({ user, store, onDone }) {
       await batch.commit();
       onDone({ ...store, active: store?.active ?? true, ...data });
     } catch (err) {
-      setError("تعذر الحفظ: " + err.code);
+      setError(err.code === "permission-denied"
+        ? "تعذر إنشاء المتجر: الرابط محجوز أو المعلومات غير مقبولة (permission-denied)"
+        : "تعذر إنشاء المتجر، تأكد من الإنترنت (" + err.code + ")");
       setBusy(false);
     }
   }

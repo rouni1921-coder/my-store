@@ -5,7 +5,7 @@ import PWA from "../components/PWA";
 const cairo = Cairo({ subsets: ["arabic", "latin"] });
 
 export const metadata = {
-  title: "Rouni | أنشئ متجرك الإلكتروني",
+  title: "Rouni Shop | أنشئ متجرك الإلكتروني",
   description: "منصة جزائرية لإنشاء المتاجر مع الدفع عند الاستلام",
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 };

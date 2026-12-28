@@ -100,7 +100,7 @@ export default function Dashboard() {
       <aside className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col overflow-y-auto bg-brand-900 p-4 text-white transition-transform md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${open ? "translate-x-0" : "translate-x-full"} ${wide ? "" : "md:hidden"}`}>
         <div className="flex items-center gap-2">
           <img src="/icon.svg" alt="" className="h-11 w-11 rounded-xl ring-1 ring-white/30" />
-          <p className="text-3xl font-black">Rouni</p>
+          <p className="text-2xl font-black" dir="ltr">Rouni Shop</p>
         </div>
 
         <div className="my-6 flex items-center gap-3">
@@ -124,7 +124,7 @@ export default function Dashboard() {
             </button>
           ))}
         </nav>
-        <button className="mt-4 shrink-0 border-t border-white/15 pt-5 pb-2 font-bold" onClick={installApp}>حمّل تطبيق Rouni</button>
+        <button className="mt-4 shrink-0 border-t border-white/15 pt-5 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
       </aside>
 
       <div className="min-w-0 flex-1">
@@ -157,7 +157,7 @@ export default function Dashboard() {
           {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-700">{title}</h1>}
           <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
         </main>
-        <p className="pb-4 text-center text-sm text-slate-500">© {new Date().getFullYear()} Rouni</p>
+        <p className="pb-4 text-center text-sm text-slate-500">© {new Date().getFullYear()} Rouni Shop</p>
       </div>
     </div>
   );

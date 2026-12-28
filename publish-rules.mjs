@@ -44,6 +44,30 @@ const headers = { Authorization: "Bearer " + access_token, "Content-Type": "appl
 const project = "projects/my-store-ea178";
 const api = "https://firebaserules.googleapis.com/v1/";
 
+// اختبار قواعد إنشاء المتجر (محاكاة، لا تكتب أي بيانات). النتيجة في السجل ولا توقف النشر
+const db = "/databases/(default)/documents/";
+const store = { name: "Test", phone: "0550000000", wilaya: 16, slug: "test-shop", active: true };
+const auth = { uid: "u1", token: {} };
+const after = (path, data) => ({ function: "getAfter", args: [{ exactValue: db + path }], result: { value: { data } } });
+const cases = [
+  ["store", { expectation: "ALLOW", request: { auth, method: "create", path: db + "stores/u1" },
+    functionMocks: [after("slugs/test-shop", { uid: "u1" })] }, store],
+  ["slug", { expectation: "ALLOW", request: { auth, method: "create", path: db + "slugs/test-shop" },
+    functionMocks: [after("stores/u1", store)] }, { uid: "u1" }],
+];
+const content = readFileSync("firestore.rules", "utf8");
+try {
+  const testCases = cases.map(([, c, data]) => ({ ...c, request: { ...c.request, resource: { data } } }));
+  const result = await call(api + project + ":test", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ source: { files: [{ name: "firestore.rules", content }] }, testSuite: { testCases } }),
+  });
+  result.testResults?.forEach((r, i) => console.log("rules test", cases[i][0] + ":", r.state, (r.debugMessages || []).join(" | ").slice(0, 300)));
+} catch (e) {
+  console.log("::warning::تعذر اختبار القواعد: " + e.message);
+}
+
 const ruleset = await call(api + project + "/rulesets", {
   method: "POST",
   headers,

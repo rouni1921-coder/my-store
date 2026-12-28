@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: "Rouni",
-    short_name: "Rouni",
+    name: "Rouni Shop",
+    short_name: "Rouni Shop",
     start_url: "/dashboard",
     display: "standalone",
     dir: "rtl",

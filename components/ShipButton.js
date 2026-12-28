@@ -69,7 +69,7 @@ export default function ShipButton({ uid, store, order, onChange }) {
             courier, keys, desk,
             order: {
               reference: order.id, name: order.name, phone: order.phone, total: order.total,
-              product: order.productName + " x" + order.qty, stopDesk: order.type === "desk",
+              product: order.productName + " x" + order.qty + (order.bumpName ? " + " + order.bumpName : ""), stopDesk: order.type === "desk",
               wilaya: code58, wilayaName: data.fr[code58], fromWilayaName: data.fr[fromCode], commune: communeFr,
             },
           }),

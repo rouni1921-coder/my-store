@@ -37,11 +37,12 @@ function Info({ uid, store, setStore }) {
 }
 
 function Pixels({ uid }) {
-  const { data, change, save, message } = useDoc(`stores/${uid}/config/pixels`, { facebook: "" });
+  const { data, change, save, message } = useDoc(`stores/${uid}/config/pixels`, { facebook: "", tiktok: "" });
   if (!data) return <p>{message || "جارٍ التحميل..."}</p>;
   return (
     <form onSubmit={save} className="space-y-3">
       <input className="input" name="facebook" dir="ltr" inputMode="numeric" pattern="[0-9]{5,20}" placeholder="Facebook Pixel ID" value={data.facebook} onChange={change} />
+      <input className="input" name="tiktok" dir="ltr" pattern="[A-Za-z0-9]{10,40}" placeholder="TikTok Pixel ID" value={data.tiktok} onChange={change} />
       {message && <p className="text-center">{message}</p>}
       <button className="btn">حفظ</button>
     </form>
@@ -73,13 +74,13 @@ function StoreLink({ store }) {
 // [المعرف، المجموعة، الأيقونة، العنوان، الوصف، المكون أو null للانتقال إلى القسم]
 const cards = [
   ["account", "الحساب", "user", "الحساب الشخصي", "معلومات الحساب وكلمة المرور", Account],
-  ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في Rouni", null],
+  ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في Rouni Shop", null],
   ["info", "المتجر", "home", "معلومات المتجر", "الاسم والهاتف والولاية", Info],
   ["link", "المتجر", "link", "رابط المتجر الإلكتروني", "رابط متجرك لمشاركته مع الزبائن", StoreLink],
   ["design", "المتجر", "design", "تصميم المتجر", "اللوغو والألوان وصورة الغلاف", null],
   ["rates", "التوصيل", "couriers", "أسعار الشحن والتوصيل", "أسعار المنزل والمكتب لكل ولاية", ({ uid }) => <Delivery uid={uid} />],
   ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "مفاتيح Yalidine وZR وNOEST وEcotrack", null],
-  ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "ربط بيكسل فيسبوك بمتجرك", Pixels],
+  ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "بيكسل فيسبوك وتيك توك", Pixels],
   ["coupons", "التسويق", "coupons", "القسائم والتخفيضات", "أكواد التخفيض للزبائن", null],
   ["pages", "التسويق", "pages", "صفحات الهبوط", "صفحة خاصة لكل منتج", null],
 ];

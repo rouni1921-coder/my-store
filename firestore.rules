@@ -71,13 +71,15 @@ service cloud.firestore {
         allow read: if true;
         allow delete: if isOwner(uid);
         allow create, update: if isOwner(uid)
-          && request.resource.data.keys().hasOnly(['name','price','sale','description','image','type'])
+          && request.resource.data.keys().hasOnly(['name','price','sale','description','image','type','bump','bumpPrice'])
           && request.resource.data.name is string && request.resource.data.name.size() <= 100
           && request.resource.data.price is int && request.resource.data.price > 0
           && request.resource.data.sale is int && request.resource.data.sale >= 0
           && request.resource.data.sale < request.resource.data.price
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
-          && request.resource.data.image is string && request.resource.data.image.size() <= 1000
+          && request.resource.data.image is string && request.resource.data.image.size() <= 90000
+          && request.resource.data.get('bump', '') is string && request.resource.data.get('bump', '').size() <= 40
+          && request.resource.data.get('bumpPrice', 0) is int && request.resource.data.get('bumpPrice', 0) >= 0
           && request.resource.data.type in ['physical','digital'];
       }
 
@@ -121,7 +123,15 @@ service cloud.firestore {
         function priceOk(d, p) {
           return d.unitPrice == (p.sale > 0 ? p.sale : p.price)
             && d.productName == p.name
-            && d.total == d.unitPrice * d.qty - d.get('discount', 0) + d.fee;
+            && d.total == d.unitPrice * d.qty - d.get('discount', 0) + d.get('bumpPrice', 0) + d.fee;
+        }
+        // العرض الإضافي: الاسم والسعر يطابقان ما حدده التاجر
+        function bumpValid(d, p) {
+          return d.bumpPrice == p.bumpPrice && d.bumpPrice > 0
+            && d.bumpName == get(/databases/$(database)/documents/stores/$(uid)/products/$(p.bump)).data.name;
+        }
+        function bumpOk(d, p) {
+          return d.get('bumpName', '') == '' ? d.get('bumpPrice', 0) == 0 : bumpValid(d, p);
         }
         function couponValid(d, c) {
           return c.active == true && d.discount == d.unitPrice * d.qty * c.percent / 100;
@@ -142,7 +152,7 @@ service cloud.firestore {
         allow update: if isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status in ['new','confirmed','shipping','cancelled'];
-        allow create: if request.resource.data.keys().hasOnly(['productId','productName','qty','unitPrice','fee','total','type','wilaya','commune','name','phone','status','createdAt','coupon','discount'])
+        allow create: if request.resource.data.keys().hasOnly(['productId','productName','qty','unitPrice','fee','total','type','wilaya','commune','name','phone','status','createdAt','coupon','discount','bumpName','bumpPrice'])
           && request.resource.data.status == 'new'
           && request.resource.data.createdAt == request.time
           && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 10
@@ -154,7 +164,8 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/orderLocks/$(uid + '_' + request.resource.data.phone)).data.at == request.time
           && priceOk(request.resource.data, product())
           && deliveryOk(request.resource.data, product())
-          && couponOk(request.resource.data);
+          && couponOk(request.resource.data)
+          && bumpOk(request.resource.data, product());
       }
     }
 

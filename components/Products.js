@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import { addDoc, collection, deleteDoc, doc, getDocs, updateDoc } from "firebase/firestore";
 import { db } from "../lib/firebase";
+import { shrinkImage } from "../lib/image";
 
-const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical" };
+const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "" };
 
 export default function Products({ uid }) {
   const [list, setList] = useState(null);
@@ -30,7 +31,8 @@ export default function Products({ uid }) {
     setError("");
     const data = {
       name: form.name.trim(), price: Number(form.price), sale: Number(form.sale || 0),
-      description: form.description.trim(), image: form.image.trim(), type: form.type,
+      description: form.description.trim(), image: form.image, type: form.type,
+      bump: form.bump || "", bumpPrice: form.bump ? Number(form.bumpPrice) : 0,
     };
     if (data.sale >= data.price) return setError("سعر التخفيض يجب أن يكون أقل من السعر");
     try {
@@ -40,6 +42,19 @@ export default function Products({ uid }) {
       load();
     } catch (err) {
       setError("تعذر الحفظ: " + err.code);
+    }
+  }
+
+  async function pick(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const image = await shrinkImage(file);
+      setForm((f) => ({ ...f, image }));
+      setError("");
+    } catch (err) {
+      setError("تعذرت قراءة الصورة، جرب صورة أخرى");
     }
   }
 
@@ -59,11 +74,25 @@ export default function Products({ uid }) {
           <input className="input" name="sale" type="number" min="0" step="1" placeholder="بعد التخفيض" value={form.sale || ""} onChange={change} />
         </div>
         <textarea className="input" name="description" maxLength={2000} rows={3} placeholder="الوصف" value={form.description} onChange={change} />
-        <input className="input" name="image" type="url" dir="ltr" pattern="https://.*" placeholder="https:// رابط الصورة" value={form.image} onChange={change} />
+        <label className="btn2 block cursor-pointer">
+          {form.image ? "تغيير الصورة" : "رفع صورة من الهاتف"}
+          <input type="file" accept="image/*" className="hidden" onChange={pick} />
+        </label>
+        {form.image && (
+          <div className="flex items-center gap-3">
+            <img src={form.image} alt="" className="h-20 w-20 rounded-lg object-cover" />
+            <button type="button" className="btn2 text-red-600" onClick={() => setForm({ ...form, image: "" })}>حذف الصورة</button>
+          </div>
+        )}
         <select className="input" name="type" value={form.type} onChange={change}>
           <option value="physical">منتج ملموس</option>
           <option value="digital">منتج رقمي</option>
         </select>
+        <select className="input" name="bump" value={form.bump} onChange={change}>
+          <option value="">بدون عرض إضافي (Order Bump)</option>
+          {list?.filter((p) => p.id !== editing && p.type === form.type).map((p) => <option key={p.id} value={p.id}>اقترح معه: {p.name}</option>)}
+        </select>
+        {form.bump && <input className="input" name="bumpPrice" type="number" min="1" step="1" required placeholder="سعره داخل العرض دج" value={form.bumpPrice || ""} onChange={change} />}
         {error && <p className="text-red-600">{error}</p>}
         <button className="btn">{editing ? "حفظ التعديل" : "إضافة"}</button>
         {editing && <button type="button" className="btn2 w-full" onClick={reset}>إلغاء</button>}

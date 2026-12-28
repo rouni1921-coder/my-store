@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../lib/firebase";
+import { authError } from "../../lib/authErrors";
 
 export default function Signup() {
   const router = useRouter();
@@ -20,12 +21,7 @@ export default function Signup() {
       await createUserWithEmailAndPassword(auth, email.trim(), password);
       router.push("/dashboard");
     } catch (err) {
-      const messages = {
-        "auth/email-already-in-use": "هذا البريد مسجل من قبل",
-        "auth/invalid-email": "البريد غير صحيح",
-        "auth/weak-password": "كلمة السر قصيرة (6 أحرف على الأقل)",
-      };
-      setError(messages[err.code] || "وقع خطأ: " + err.code);
+      setError(authError(err));
       setBusy(false);
     }
   }

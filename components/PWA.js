@@ -32,7 +32,10 @@ export default function PWA() {
   return (
     <div className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md rounded-2xl bg-slate-900 p-3 text-white shadow-xl">
       {update ? (
-        <button className="btn" onClick={() => location.reload()}>يوجد تحديث جديد، اضغط للتحديث</button>
+        <div className="flex items-center gap-3">
+          <p className="flex-1">يوجد تحديث جديد لـ Rouni Shop</p>
+          <button className="btn w-auto shrink-0" onClick={() => location.reload()}>تحديث الآن</button>
+        </div>
       ) : (
         <div className="flex gap-2">
           <button className="btn" onClick={async () => { await install.prompt(); setInstall(null); }}>ثبّت التطبيق</button>
