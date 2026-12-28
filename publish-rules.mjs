@@ -15,6 +15,9 @@ try {
   throw new Error("السر ليس JSON صحيحاً، انسخ الملف كاملاً");
 }
 
+// رقم المفتاح ليس سراً، يفيد لمعرفة أي مفتاح مستعمل
+console.log("key id:", String(key.private_key_id).slice(0, 8));
+
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
 const unsigned = b64({ alg: "RS256", typ: "JWT" }) + "." + b64({
