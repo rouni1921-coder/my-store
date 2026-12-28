@@ -1,0 +1,31 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths: [android/**, .github/workflows/android-apk.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      # مفتاح توقيع مؤقت لكل بناء (لا يُحفظ)
+      - run: |
+          echo "KEYSTORE=$RUNNER_TEMP/rouni.jks" >> "$GITHUB_ENV"
+          PASS=$(openssl rand -hex 16)
+          echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/rouni.jks" -storepass "$PASS" -keypass "$PASS" -alias rouni -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Rouni Shop, C=DZ"
+      - run: gradle -p android assembleRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release.apk RouniShop.apk
+      - run: gh release create "app-$GITHUB_RUN_NUMBER" RouniShop.apk --title "روني شوب (أندرويد)" --notes "حمّل ملف RouniShop.apk وثبته على هاتف أندرويد"
+        env:
+          GH_TOKEN: ${{ github.token }}

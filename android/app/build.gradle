@@ -1,0 +1,22 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "dz.rounishop.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "dz.rounishop.app"
+        minSdk 24
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("GITHUB_RUN_NUMBER") ?: "1")
+        versionName "1.0"
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv("KEYSTORE") ?: "missing.jks")
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias "rouni"
+            keyPassword System.getenv("KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release } }
+}

@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: "Rouni Shop",
-    short_name: "Rouni Shop",
+    name: "روني شوب",
+    short_name: "روني شوب",
     start_url: "/dashboard",
     display: "standalone",
     dir: "rtl",
@@ -9,9 +9,9 @@ export default function manifest() {
     background_color: "#f8fafc",
     theme_color: "#5b21b6",
     icons: [
-      { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/icon-maskable.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

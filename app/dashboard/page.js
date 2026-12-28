@@ -99,7 +99,7 @@ export default function Dashboard() {
       {open && <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setOpen(false)} />}
       <aside className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col overflow-y-auto bg-brand-900 p-4 text-white transition-transform md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${open ? "translate-x-0" : "translate-x-full"} ${wide ? "" : "md:hidden"}`}>
         <div className="flex items-center gap-2">
-          <img src="/icon.svg" alt="" className="h-11 w-11 rounded-xl ring-1 ring-white/30" />
+          <img src="/icon-192.png" alt="" className="h-16 w-16 rounded-2xl" />
           <p className="text-2xl font-black" dir="ltr">Rouni Shop</p>
         </div>
 
