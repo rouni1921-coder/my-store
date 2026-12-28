@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
-import { auth } from "../../lib/firebase";
+import { auth, db } from "../../lib/firebase";
+import { doc, getDoc } from "firebase/firestore";
+import AuthShell, { PasswordInput, field, submitButton } from "../../components/AuthShell";
 import { authError } from "../../lib/authErrors";
 
 export default function Login() {
@@ -12,6 +14,15 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [telegram, setTelegram] = useState("");
+
+  useEffect(() => {
+    getDoc(doc(db, "platform", "payment")).then((s) => {
+      const name = (s.data()?.telegram || "").trim().replace(/^@/, "");
+      if (/^[A-Za-z0-9_]{5,32}$/.test(name)) setTelegram(name);
+    }).catch(() => {});
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -31,28 +42,27 @@ export default function Login() {
     try {
       await sendPasswordResetEmail(auth, email.trim());
       setMessage("إذا كان البريد مسجلاً، ستصلك رسالة (تفقد Spam)");
-    } catch {
-      setMessage("تعذر الإرسال، تأكد من البريد");
+    } catch (err) {
+      setMessage(authError(err));
     }
   }
 
-  const input = "w-full rounded-lg border border-slate-300 bg-white p-3";
-
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-4 text-2xl font-bold">دخول التاجر</h1>
-      <form onSubmit={submit} className="space-y-3">
-        <input className={input} type="email" required placeholder="البريد الإلكتروني"
+    <AuthShell footer={<p>ليس لديك حساب؟ <Link href="/signup" className="font-bold text-brand-700">إنشاء حساب جديد</Link></p>}>
+      <form onSubmit={submit} className="space-y-2">
+        <input className={field} type="email" required autoComplete="email" placeholder="البريد الإلكتروني"
           value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className={input} type="password" required placeholder="كلمة السر"
-          value={password} onChange={(e) => setPassword(e.target.value)} />
-        {message && <p className="text-amber-700">{message}</p>}
-        <button disabled={busy} className="w-full rounded-lg bg-violet-600 p-3 font-bold text-white">
-          {busy ? "انتظر..." : "دخول"}
-        </button>
+        <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button disabled={busy} className={submitButton + " mt-2"}>{busy ? "انتظر..." : "تسجيل الدخول"}</button>
       </form>
-      <button onClick={reset} className="mt-3 w-full text-slate-600">نسيت كلمة السر؟</button>
-      <Link href="/signup" className="mt-3 block text-center text-violet-700">حساب جديد</Link>
-    </main>
+      {message && <p className="mt-4 text-center text-sm text-amber-700">{message}</p>}
+      <button className="mt-5 w-full text-sm font-semibold text-brand-900" onClick={() => setHelp(!help)}>هل نسيت كلمة السر؟</button>
+      {help && (
+        <div className="mt-3 space-y-2 text-sm">
+          <button className="btn2 w-full" onClick={reset}>أرسل رابط الاستعادة إلى بريدي</button>
+          {telegram && <a className="btn2 block" href={"https://t.me/" + telegram} target="_blank" rel="noreferrer">تواصل معنا عبر تيليغرام</a>}
+        </div>
+      )}
+    </AuthShell>
   );
 }

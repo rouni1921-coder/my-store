@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { auth } from "../../lib/firebase";
+import AuthShell, { PasswordInput, field, submitButton } from "../../components/AuthShell";
 import { authError } from "../../lib/authErrors";
 
 export default function Signup() {
@@ -26,22 +27,15 @@ export default function Signup() {
     }
   }
 
-  const input = "w-full rounded-lg border border-slate-300 bg-white p-3";
-
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="mb-4 text-2xl font-bold">تسجيل تاجر جديد</h1>
-      <form onSubmit={submit} className="space-y-3">
-        <input className={input} type="email" required placeholder="البريد الإلكتروني"
+    <AuthShell footer={<p>لديك حساب؟ <Link href="/login" className="font-bold text-brand-700">تسجيل الدخول</Link></p>}>
+      <form onSubmit={submit} className="space-y-2">
+        <input className={field} type="email" required autoComplete="email" placeholder="البريد الإلكتروني"
           value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className={input} type="password" required minLength={6} placeholder="كلمة السر"
-          value={password} onChange={(e) => setPassword(e.target.value)} />
-        {error && <p className="text-red-600">{error}</p>}
-        <button disabled={busy} className="w-full rounded-lg bg-violet-600 p-3 font-bold text-white">
-          {busy ? "انتظر..." : "إنشاء الحساب"}
-        </button>
+        <PasswordInput autoComplete="new-password" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
+        {error && <p className="text-center text-sm text-red-600">{error}</p>}
+        <button disabled={busy} className={submitButton + " mt-2"}>{busy ? "انتظر..." : "إنشاء حساب"}</button>
       </form>
-      <Link href="/login" className="mt-4 block text-center text-violet-700">عندي حساب</Link>
-    </main>
+    </AuthShell>
   );
 }

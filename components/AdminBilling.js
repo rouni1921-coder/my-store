@@ -4,10 +4,10 @@ import { collection, doc, getDocs, query, where, writeBatch } from "firebase/fir
 import { db } from "../lib/firebase";
 import { useDoc } from "../lib/useDoc";
 
-const fields = [["holder", "اسم صاحب الحساب"], ["ccp", "رقم CCP"], ["rip", "RIP (BaridiMob)"], ["monthly", "سعر الاشتراك الشهري دج"], ["quarterly", "سعر اشتراك 3 أشهر دج"], ["yearly", "سعر الاشتراك السنوي دج"]];
+const fields = [["holder", "اسم صاحب الحساب"], ["ccp", "رقم CCP"], ["rip", "RIP (BaridiMob)"], ["monthly", "سعر الاشتراك الشهري دج"], ["quarterly", "سعر اشتراك 3 أشهر دج"], ["yearly", "سعر الاشتراك السنوي دج"], ["telegram", "معرف تيليغرام للدعم (بدون @)"]];
 
 export default function AdminBilling() {
-  const { data, change, save, message } = useDoc("platform/payment", { holder: "", ccp: "", rip: "", monthly: "", quarterly: "", yearly: "" });
+  const { data, change, save, message } = useDoc("platform/payment", { holder: "", ccp: "", rip: "", monthly: "", quarterly: "", yearly: "", telegram: "" });
   const [pending, setPending] = useState([]);
   const [error, setError] = useState("");
 
