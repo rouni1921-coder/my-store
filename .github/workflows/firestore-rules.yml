@@ -1,0 +1,19 @@
+name: Publish Firestore rules
+on:
+  push:
+    branches: [main]
+    paths: [firestore.rules, publish-rules.mjs, .github/workflows/firestore-rules.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node publish-rules.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
