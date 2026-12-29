@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { collection, getDocs } from "../lib/data";
 import { db } from "../lib/firebase";
 import { useDoc } from "../lib/useDoc";
+import { moveToTrash } from "../lib/trash";
 
 export default function LandingPages({ uid, store }) {
   const [products, setProducts] = useState(null);
@@ -24,14 +25,23 @@ export default function LandingPages({ uid, store }) {
           {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
-      {id && <PageForm key={id} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
+      {id && <PageForm key={id} onDeleted={() => setId("")} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
     </div>
   );
 }
 
-function PageForm({ uid, id, link }) {
+function PageForm({ uid, id, link, onDeleted }) {
   const { data, change, save, message } = useDoc(`stores/${uid}/pages/${id}`, { headline: "", points: "" });
   const [copied, setCopied] = useState(false);
+  async function remove() {
+    if (!confirm("نقل صفحة الهبوط إلى سلة المحذوفات؟")) return;
+    try {
+      await moveToTrash(uid, "pages", id);
+      onDeleted();
+    } catch (e) {
+      alert("تعذر الحذف: " + e.code);
+    }
+  }
   if (!data) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
   return (
     <form onSubmit={save} className="card space-y-3">
@@ -43,6 +53,7 @@ function PageForm({ uid, id, link }) {
         <a className="btn2 flex-1" href={link} target="_blank">معاينة</a>
         <button type="button" className="btn2 flex-1" onClick={async () => { await navigator.clipboard.writeText(location.origin + link); setCopied(true); }}>{copied ? "تم ✅" : "نسخ الرابط"}</button>
       </div>
+      <button type="button" className="btn2 w-full text-red-600" onClick={remove}>حذف الصفحة</button>
     </form>
   );
 }

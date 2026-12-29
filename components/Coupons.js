@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, deleteDoc, doc, getDocs, setDoc } from "../lib/data";
+import { collection, doc, getDocs, setDoc } from "../lib/data";
 import { db } from "../lib/firebase";
+import { moveToTrash } from "../lib/trash";
 
 export default function Coupons({ uid }) {
   const [list, setList] = useState([]);
@@ -39,7 +40,7 @@ export default function Coupons({ uid }) {
       {list.map((c) => (
         <div key={c.id} className="card flex items-center justify-between">
           <p><b dir="ltr">{c.id}</b> · {c.percent}%</p>
-          <button className="btn2 text-red-600" onClick={async () => { await deleteDoc(doc(db, "stores", uid, "coupons", c.id)); load(); }}>حذف</button>
+          <button className="btn2 text-red-600" onClick={async () => { try { await moveToTrash(uid, "coupons", c.id); load(); } catch (e) { setError("تعذر الحذف: " + e.code); } }}>حذف</button>
         </div>
       ))}
     </div>

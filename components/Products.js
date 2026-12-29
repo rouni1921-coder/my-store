@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, documentId, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "../lib/data";
+import { addDoc, collection, doc, documentId, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "../lib/data";
 import { db } from "../lib/firebase";
 import { cdn, uploadImage } from "../lib/image";
+import { moveToTrash } from "../lib/trash";
 
 const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "", video: "" };
 
@@ -71,9 +72,13 @@ export default function Products({ uid }) {
   }
 
   async function remove(id) {
-    if (!confirm("حذف المنتج؟")) return;
-    await deleteDoc(doc(db, "stores", uid, "products", id));
-    load();
+    if (!confirm("نقل المنتج إلى سلة المحذوفات؟")) return;
+    try {
+      await moveToTrash(uid, "products", id);
+      load();
+    } catch (e) {
+      setError("تعذر الحذف: " + e.code);
+    }
   }
 
   return (

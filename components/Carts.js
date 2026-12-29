@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, deleteDoc, doc, getDocs, limit, orderBy, query } from "../lib/data";
+import { collection, getDocs, limit, orderBy, query } from "../lib/data";
 import { db } from "../lib/firebase";
+import { moveToTrash } from "../lib/trash";
 
 export default function Carts({ uid }) {
   const [list, setList] = useState(null);
@@ -14,8 +15,12 @@ export default function Carts({ uid }) {
   }, [uid]);
 
   async function remove(id) {
-    await deleteDoc(doc(db, "stores", uid, "carts", id));
-    setList((l) => l.filter((c) => c.id !== id));
+    try {
+      await moveToTrash(uid, "carts", id);
+      setList((l) => l.filter((c) => c.id !== id));
+    } catch (e) {
+      setError("تعذر الحذف: " + e.code);
+    }
   }
 
   if (error) return <p className="text-red-600">{error}</p>;

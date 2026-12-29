@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { commit, count, get, list, ADMIN } from "../lib/db/core.mjs";
+import { commit, count, get, list, ADMIN, TRASH_MS } from "../lib/db/core.mjs";
 
 const raw = new DatabaseSync(":memory:");
 raw.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
@@ -75,4 +75,16 @@ await no(get(db, B, "payments/x"));
 await no(commit(db, A, [set("platform/payment", { ccp: "1" })]));
 await ok(commit(db, admin, [up("payments/x", { status: "approved" }), up("stores/a", { plan: "شهري", planUntil: 1, active: true })]));
 await ok(commit(db, admin, [set("platform/payment", { ccp: "1" })]));
+// سلة المحذوفات
+const entry = (kind, deletedAt = ts) => set(`stores/a/trash/${kind}_p1`, { kind, ref: "p1", item: product, deletedAt });
+await no(commit(db, B, [entry("products")]));
+await no(commit(db, A, [entry("products", Date.now() + 1e9)]));
+await ok(commit(db, A, [entry("products"), del("stores/a/products/p1")]));
+await no(list(db, B, "stores/a/trash"));
+await no(list(db, null, "stores/a/trash"));
+assert.equal((await list(db, A, "stores/a/trash")).length, 1);
+await ok(commit(db, A, [set("stores/a/products/p1", product), del("stores/a/trash/products_p1")]));
+assert.equal((await list(db, A, "stores/a/trash")).length, 0);
+await ok(commit(db, A, [entry("products")], Date.now() - TRASH_MS - 1000));
+assert.equal((await list(db, A, "stores/a/trash")).length, 0);
 console.log("كل اختبارات الصلاحيات نجحت ✅");

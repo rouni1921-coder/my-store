@@ -4,6 +4,7 @@ import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } fro
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";
+import { moveToTrash } from "../lib/trash";
 
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", cancelled: "ملغى" };
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
@@ -38,6 +39,16 @@ export default function Orders({ uid, store, search }) {
     }
   }
 
+  async function remove(id) {
+    if (!confirm("نقل الطلبية إلى سلة المحذوفات؟")) return;
+    try {
+      await moveToTrash(uid, "orders", id);
+      setList((l) => l.filter((o) => o.id !== id));
+    } catch (e) {
+      setError("تعذر الحذف: " + e.code);
+    }
+  }
+
   if (error) return <p className="text-red-600">{error}</p>;
   if (!list) return <p className="text-center">جارٍ التحميل...</p>;
 
@@ -64,6 +75,7 @@ export default function Orders({ uid, store, search }) {
             <select className="input" value={o.status} onChange={(e) => setStatus(o.id, e.target.value)}>
               {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
+            <button className="btn2 shrink-0 text-red-600" onClick={() => remove(o.id)}>حذف</button>
           </div>
         </div>
       ))}

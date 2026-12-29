@@ -20,6 +20,7 @@ import Coupons from "../../components/Coupons";
 import LandingPages from "../../components/LandingPages";
 import Settings from "../../components/Settings";
 import Subscription from "../../components/Subscription";
+import Trash from "../../components/Trash";
 
 const sections = [
   ["home", "الرئيسية", Overview],
@@ -31,6 +32,7 @@ const sections = [
   ["couriers", "شركات التوصيل", Couriers],
   ["coupons", "القسائم والتخفيضات", Coupons],
   ["pages", "صفحات الهبوط", LandingPages],
+  ["trash", "سلة المحذوفات", Trash],
   ["subscription", "الاشتراك والدفع", Subscription],
   ["settings", "الإعدادات", Settings],
 ];
