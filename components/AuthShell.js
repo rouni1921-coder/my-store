@@ -21,7 +21,7 @@ export function PasswordInput({ value, onChange, minLength, autoComplete }) {
   );
 }
 
-export default function AuthShell({ children, footer }) {
+export default function AuthShell({ children, footer, extra }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-4">
       <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-8 py-10">
@@ -30,6 +30,7 @@ export default function AuthShell({ children, footer }) {
         {children}
       </div>
       <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 text-center text-sm">{footer}</div>
+      {extra}
     </main>
   );
 }

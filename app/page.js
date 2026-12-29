@@ -1,38 +1,28 @@
-import Link from "next/link";
+import LoginForm from "../components/LoginForm";
 import { APK_URL } from "../lib/install";
 
-const features = [
-  ["💵", "الدفع عند الاستلام", "نموذج طلب سريع يناسب الزبون الجزائري."],
-  ["🚚", "69 ولاية", "سعر للمنزل وسعر للمكتب في كل ولاية."],
-  ["📱", "من هاتفك", "سيّر المنتجات والطلبيات أينما كنت."],
-  ["🛡️", "حماية الطلبيات", "منع تكرار الطلب من نفس الرقم خلال 10 دقائق."],
-  ["📦", "ملموس ورقمي", "بع السلع والمنتجات الرقمية."],
-  ["🔗", "رابط خاص", "متجر باسمك تشاركه مع زبائنك."],
-];
+export const metadata = { alternates: { canonical: "/" } };
 
+// يساعد محركات البحث على ربط الاسم العربي واللاتيني بنفس الموقع
+const site = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "homez ezy life",
+  alternateName: ["هوم إيزي لايف", "هوم ايزي لايف", "Homez Ezy Life", "HomezEzyLife"],
+  url: "https://my-store.rouni1921.workers.dev/",
+};
+
+// الصفحة الرئيسية هي نفس شاشة الدخول التي تظهر في التطبيق
 export default function Home() {
-  return (
-    <main>
-      <section className="bg-gradient-to-b from-violet-900 to-violet-700 px-5 py-16 text-center text-white">
-        <img src="/icon-512.png" alt="homez ezy life" className="mx-auto mb-4 h-40 w-40 rounded-3xl" />
-        <p className="mb-2 text-2xl font-black">homez ezy life</p>
-        <h1 className="mx-auto max-w-2xl text-4xl font-black leading-snug">متجرك الإلكتروني جاهز في دقائق</h1>
-        <p className="mx-auto mt-4 max-w-xl text-violet-100">منصة جزائرية لإدارة المنتجات والطلبيات والتوصيل في مكان واحد.</p>
-        <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3">
-          <Link href="/signup" className="rounded-xl bg-amber-400 p-4 font-bold text-slate-900">ابدأ متجرك مجاناً</Link>
-          <Link href="/login" className="rounded-xl border border-white/50 p-4 font-bold">تسجيل الدخول</Link>
-          <a href={APK_URL} className="rounded-xl border border-white/50 p-4 font-bold">حمّل تطبيق أندرويد (APK)</a>
-        </div>
-      </section>
-      <section className="mx-auto grid max-w-4xl gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
-        {features.map(([icon, title, text]) => (
-          <div key={title} className="card">
-            <div className="text-3xl">{icon}</div>
-            <h2 className="mt-2 font-bold">{title}</h2>
-            <p className="mt-1 text-sm text-slate-600">{text}</p>
-          </div>
-        ))}
-      </section>
-    </main>
+  const about = (
+    <div className="w-full max-w-sm space-y-2 text-center text-sm text-slate-600">
+      <h1 className="font-bold text-brand-900">هوم إيزي لايف (homez ezy life): أنشئ متجرك الإلكتروني</h1>
+      <p>منصة جزائرية لإدارة المنتجات والطلبيات والتوصيل مع الدفع عند الاستلام.</p>
+      <p lang="fr" dir="ltr">homez ezy life : créez votre boutique en ligne en Algérie, avec paiement à la livraison.</p>
+      <p lang="en" dir="ltr">homez ezy life: create your online store in Algeria, with cash on delivery.</p>
+      <a href={APK_URL} className="inline-block font-bold text-brand-700">حمّل تطبيق أندرويد</a>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(site) }} />
+    </div>
   );
+  return <LoginForm extra={about} />;
 }
