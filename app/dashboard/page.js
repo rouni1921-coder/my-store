@@ -15,7 +15,8 @@ import Products from "../../components/Products";
 import Orders from "../../components/Orders";
 import Carts from "../../components/Carts";
 import Design from "../../components/Design";
-import Business from "../../components/Business";
+import Reports from "../../components/Reports";
+import Stock from "../../components/Stock";
 import Couriers from "../../components/Couriers";
 import Coupons from "../../components/Coupons";
 import LandingPages from "../../components/LandingPages";
@@ -23,20 +24,23 @@ import Settings from "../../components/Settings";
 import Subscription from "../../components/Subscription";
 import Trash from "../../components/Trash";
 
+// نفس ترتيب القائمة المعتاد، والإضافات تحت الخط
 const sections = [
   ["home", "الرئيسية", Overview],
   ["orders", "الطلبات", Orders],
-  ["carts", "السلات المتروكة", Carts],
+  ["carts", "الطلبات المتروكة", Carts],
   ["products", "المنتجات", Products],
-  ["design", "تصميم المتجر وتخصيصه", Design],
-  ["business", "إدارة الأعمال", Business],
+  ["design", "تصميم المتجر", Design],
+  ["stock", "إدارة المخزون", Stock],
   ["couriers", "شركات التوصيل", Couriers],
-  ["coupons", "القسائم والتخفيضات", Coupons],
+  ["reports", "التقارير والإحصائيات", Reports],
   ["pages", "صفحات الهبوط", LandingPages],
+  ["settings", "الإعدادات", Settings],
+  ["coupons", "القسائم والتخفيضات", Coupons],
   ["trash", "سلة المحذوفات", Trash],
   ["subscription", "الاشتراك والدفع", Subscription],
-  ["settings", "الإعدادات", Settings],
 ];
+const MAIN = 10;
 
 export default function Dashboard() {
   const router = useRouter();
@@ -91,37 +95,41 @@ export default function Dashboard() {
     } catch {}
   }
 
-  const avatar = logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : store.name.slice(0, 1);
-  const bar = [["home", "الرئيسية"], ["products", "المنتجات"], ["orders", "الطلبات"], ["couriers", "التوصيل"], ["business", "الأعمال"]];
+  const item = ([id, label]) => (
+    <button key={id} onClick={() => go(id)} className={`item ${tab === id ? "active" : ""}`}>
+      <Icon name={id} className="h-6 w-6 shrink-0" />{label}
+    </button>
+  );
 
   return (
     <div className="dash min-h-screen">
       <Drawer open={open} setOpen={setOpen}>
-        <span className="mx-auto mb-3 block h-1.5 w-14 shrink-0 rounded-full bg-violet-900/25" />
-        <div className="profile flex shrink-0 items-center gap-3 rounded-3xl p-3">
-          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-700 text-2xl font-black text-white">{avatar}</span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-lg font-bold">{store.name}</span>
-            <span className="block text-sm text-violet-900/60">المدير</span>
-          </span>
-          <button className="bubble" aria-label="مشاركة رابط المتجر" onClick={share}><Icon name="share" /></button>
+        <div className="flex items-center gap-2">
+          <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-xl" />
+          <p className="text-xl font-black" dir="ltr">homez ezy life</p>
         </div>
-
-        <nav className="my-2 min-h-0 flex-1 overflow-y-auto">
-          {sections.filter(([id]) => id !== "settings").map(([id, label]) => (
-            <button key={id} onClick={() => go(id)} className={`item ${tab === id ? "active" : ""}`}>
-              <span className="bubble"><Icon name={id} /></span>{label}
-            </button>
-          ))}
-          <a className="item" href={path} target="_blank"><span className="bubble"><Icon name="link" /></span>{copied ? "تم النسخ ✅" : "عرض المتجر"}</a>
-          <button className="item" onClick={installApp}><span className="bubble"><Icon name="products" /></span>حمّل تطبيق المنصة</button>
+        <div className="my-5 flex items-center gap-3">
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-amber-300 bg-white text-3xl font-black text-brand-900">
+            {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : store.name.slice(0, 1)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-center text-lg font-bold">{store.name}</p>
+            <div className="mt-2 flex overflow-hidden rounded-full border-2 border-violet-300">
+              <a className="flex-1 p-2 text-center text-sm font-bold" href={path} target="_blank">{copied ? "تم النسخ ✅" : "‹ زيارة المتجر"}</a>
+              <button className="bg-violet-300 px-4 text-brand-900" aria-label="مشاركة رابط المتجر" onClick={share}><Icon name="share" className="h-5 w-5" /></button>
+            </div>
+          </div>
+        </div>
+        <nav className="flex flex-col gap-1">
+          {sections.slice(0, MAIN).map(item)}
+          <span className="my-2 border-t border-white/15" />
+          {sections.slice(MAIN).map(item)}
         </nav>
-        <button onClick={() => go("settings")} className={`item shrink-0 border-t border-violet-900/15 ${tab === "settings" ? "active" : ""}`}>
-          <span className="bubble"><Icon name="settings" /></span>الإعدادات
-        </button>
+        <button className="mt-4 shrink-0 border-t border-white/15 pt-4 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
       </Drawer>
 
       <header className="glass sticky top-0 z-20 mx-2 flex flex-wrap items-center gap-2 rounded-b-3xl p-3">
+        <button className="bubble" aria-label="القائمة" onClick={() => setOpen(true)}><Icon name="menu" /></button>
         <form className="order-last flex w-full overflow-hidden rounded-full border border-white/70 bg-white/60 md:order-none md:w-80"
           onSubmit={(e) => { e.preventDefault(); setSearch(e.target.q.value.trim()); go("orders"); }}>
           <input name="q" className="min-w-0 flex-1 bg-transparent px-4 py-2 outline-none" placeholder="البحث عن طلبية (هاتف أو اسم)" />
@@ -145,20 +153,12 @@ export default function Dashboard() {
       {store.active === false && (
         <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
       )}
-      <main className="mx-auto max-w-5xl p-4 pb-32">
+      <main className="mx-auto max-w-5xl p-4 pb-16">
         {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
         <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
         <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
       </main>
 
-      <nav className="bottombar">
-        {bar.map(([id, label]) => (
-          <button key={id} aria-label={label} className={tab === id ? "active" : ""} onClick={() => go(id)}><Icon name={id} /></button>
-        ))}
-        <button aria-label="القائمة" onClick={() => setOpen(true)}>
-          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-white/70 text-sm font-bold">{avatar}</span>
-        </button>
-      </nav>
     </div>
   );
 }

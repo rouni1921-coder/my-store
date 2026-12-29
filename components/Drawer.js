@@ -1,43 +1,75 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { drawerDefaults, readDrawer } from "../lib/drawer";
+import { drawerDefaults, readDrawer, saveDrawer } from "../lib/drawer";
 
-// قائمة زجاجية تنزلق من حافة الشاشة: بالضغط على المقبض أو سحبه
+// القائمة الجانبية ومقبضها: ضغطة أو سحب للفتح، ضغط مطول ثم سحب لتغيير مكانه
 export default function Drawer({ open, setOpen, children }) {
   const [prefs, setPrefs] = useState(drawerDefaults);
-  const start = useRef(null);
+  const [drag, setDrag] = useState(null);
+  const press = useRef(null);
+  const swipeStart = useRef(null);
 
   useEffect(() => {
     setPrefs(readDrawer());
     const update = (e) => setPrefs(e.detail);
     addEventListener("drawer", update);
-    return () => removeEventListener("drawer", update);
+    return () => { removeEventListener("drawer", update); clearTimeout(press.current?.timer); };
   }, []);
 
-  const right = prefs.side === "right";
-  const swipe = {
-    onTouchStart: (e) => { start.current = e.touches[0].clientX; },
+  const side = drag?.side || prefs.side;
+  const y = drag?.y ?? prefs.y;
+  const right = side === "right";
+  const place = (e) => ({
+    side: e.clientX > innerWidth / 2 ? "right" : "left",
+    y: Math.min(85, Math.max(10, (e.clientY * 100) / innerHeight)),
+  });
+
+  const handle = {
+    onPointerDown: (e) => {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      const p = { x: e.clientX, y: e.clientY, long: false };
+      p.timer = setTimeout(() => { p.long = true; setDrag({ side: prefs.side, y: prefs.y }); navigator.vibrate?.(30); }, 450);
+      press.current = p;
+    },
+    onPointerMove: (e) => {
+      const p = press.current;
+      if (!p) return;
+      if (p.long) return setDrag(place(e));
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) { clearTimeout(p.timer); p.moved = true; }
+    },
+    onPointerUp: (e) => {
+      const p = press.current;
+      press.current = null;
+      if (!p) return;
+      clearTimeout(p.timer);
+      if (p.long) {
+        const next = { ...prefs, ...place(e) };
+        setDrag(null);
+        setPrefs(next);
+        saveDrawer(next);
+      } else if (!p.moved || (e.clientX - p.x) * (right ? -1 : 1) > 20) setOpen(true);
+    },
+    onPointerCancel: () => { clearTimeout(press.current?.timer); press.current = null; setDrag(null); },
+    onContextMenu: (e) => e.preventDefault(),
+    onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); } },
+  };
+  const close = {
+    onTouchStart: (e) => { swipeStart.current = e.touches[0].clientX; },
     onTouchEnd: (e) => {
-      if (start.current === null) return;
-      // موجب = السحب نحو داخل الشاشة
-      const inward = (e.changedTouches[0].clientX - start.current) * (right ? -1 : 1);
-      start.current = null;
-      if (inward > 30) setOpen(true);
-      if (inward < -60) setOpen(false);
+      if (swipeStart.current !== null && (e.changedTouches[0].clientX - swipeStart.current) * (right ? 1 : -1) > 70) setOpen(false);
+      swipeStart.current = null;
     },
   };
 
   return (
     <>
       {!open && (
-        <button className={`drawer-handle ${prefs.handle} ${prefs.side}`} aria-label="فتح القائمة" onClick={() => setOpen(true)} {...swipe}>
-          <span />
+        <button className={`drawer-handle ${prefs.handle} ${side} ${prefs.size} ${drag ? "dragging" : ""}`} style={{ top: y + "%", "--handle": prefs.color }} aria-label="فتح القائمة" {...handle}>
+          <span>{prefs.handle === "half" ? (right ? "‹" : "›") : ""}</span>
         </button>
       )}
-      {open && <div className="fixed inset-0 z-40 bg-black/30" onClick={() => setOpen(false)} />}
-      <aside className={`drawer glass ${prefs.side} ${open ? "open" : ""}`} inert={!open} {...swipe}>
-        {children}
-      </aside>
+      {open && <div className="fixed inset-0 z-40 bg-black/45" onClick={() => setOpen(false)} />}
+      <aside className={`drawer ${side} ${open ? "open" : ""}`} inert={!open} {...close}>{children}</aside>
     </>
   );
 }

@@ -7,7 +7,7 @@ import ShipButton from "./ShipButton";
 import { loadCouriers, shipOrder } from "../lib/shipOrder";
 import { moveToTrash } from "../lib/trash";
 
-const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", cancelled: "ملغى" };
+const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", delivered: "مسلّمة", returned: "مرتجعة (روتور)", cancelled: "ملغى" };
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
 
 export default function Orders({ uid, store, search }) {

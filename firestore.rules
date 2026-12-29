@@ -152,7 +152,7 @@ service cloud.firestore {
         allow read, delete: if isOwner(uid);
         allow update: if isOwner(uid)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-          && request.resource.data.status in ['new','confirmed','shipping','cancelled'];
+          && request.resource.data.status in ['new','confirmed','shipping','delivered','returned','cancelled'];
         allow create: if request.resource.data.keys().hasOnly(['productId','productName','qty','unitPrice','fee','total','type','wilaya','commune','name','phone','status','createdAt','coupon','discount','bumpName','bumpPrice'])
           && request.resource.data.status == 'new'
           && request.resource.data.createdAt == request.time

@@ -5,6 +5,8 @@ const paths = {
   carts: "M3 4h2l2.5 11h10L20 7H6M9 20h.01M17 20h.01M10 9l5 4M15 9l-5 4",
   products: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9",
   design: "M12 3a9 9 0 1 0 0 18c2 0 1-2 2-3s7 1 7-4a9 9 0 0 0-9-11zM7.5 11h.01M10 7.5h.01M15 7.5h.01",
+  stock: "M4 8h16v12H4zM6 5h12M8 2h8",
+  reports: "M6 4h12v17H6zM9 2h6v4H9zM9 17v-4M12 17v-7M15 17v-2",
   business: "M4 9h16v11H4zM6 6h12M8 3h8",
   couriers: "M3 6h11v11H3zM14 10h4l3 3v4h-7M7 19h.01M17 19h.01",
   coupons: "M3 12V4h8l10 10-7 7zM7.5 8h.01",

@@ -49,34 +49,34 @@
 .profile { background: rgb(255 255 255 / 0.6); border: 1px solid #fff; }
 
 .drawer {
-  position: fixed; z-index: 45; top: 0.75rem; bottom: 0.75rem; width: min(19rem, 82vw);
-  display: flex; flex-direction: column; padding: 0.75rem; border-radius: 2.25rem; color: #2e1650;
-  transition: transform 0.25s ease, visibility 0.25s;
-  visibility: hidden;
+  position: fixed; z-index: 45; top: 0; bottom: 0; width: min(19rem, 84vw);
+  display: flex; flex-direction: column; padding: 1rem; overflow-y: auto; color: #fff;
+  background: linear-gradient(170deg, #5b2a86, #3b1763);
+  box-shadow: 0 0 40px rgb(30 10 60 / 0.4);
+  transition: transform 0.25s ease, visibility 0.25s; visibility: hidden;
 }
-.drawer.right { right: 0.6rem; transform: translateX(115%); }
-.drawer.left { left: 0.6rem; transform: translateX(-115%); }
+.drawer.right { right: 0; border-radius: 2rem 0 0 2rem; transform: translateX(110%); }
+.drawer.left { left: 0; border-radius: 0 2rem 2rem 0; transform: translateX(-110%); }
 .drawer.open { transform: none; visibility: visible; }
-.drawer .item { display: flex; width: 100%; align-items: center; gap: 0.9rem; padding: 0.45rem 0.4rem; border-radius: 9999px; text-align: right; font-weight: 600; }
-.drawer .item.active { background: rgb(109 58 145 / 0.14); }
-.drawer .item.active .bubble { background: #6d3a91; color: #fff; }
+.drawer .item { display: flex; width: 100%; flex: none; align-items: center; gap: 1rem; padding: 0.8rem; border-radius: 1rem; text-align: right; font-size: 1.05rem; }
+.drawer .item.active { background: rgb(255 255 255 / 0.18); font-weight: 700; }
 
-.drawer-handle { position: fixed; z-index: 35; top: 45%; display: flex; align-items: center; touch-action: none; }
+.drawer-handle {
+  --s: 1; position: fixed; z-index: 35; transform: translateY(-50%); display: flex; align-items: center;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.drawer-handle.small { --s: 0.8; }
+.drawer-handle.large { --s: 1.3; }
 .drawer-handle.right { right: 0; justify-content: flex-end; }
 .drawer-handle.left { left: 0; justify-content: flex-start; }
-.drawer-handle span { display: block; background: rgb(109 58 145 / 0.75); border: 1px solid rgb(255 255 255 / 0.8); box-shadow: 0 4px 14px rgb(74 38 104 / 0.3); }
-.drawer-handle.half { width: 2rem; height: 3.5rem; }
-.drawer-handle.half span { width: 1.4rem; height: 2.8rem; }
-.drawer-handle.half.right span { border-radius: 3rem 0 0 3rem; }
-.drawer-handle.half.left span { border-radius: 0 3rem 3rem 0; }
-.drawer-handle.line { width: 1.6rem; height: 6rem; }
-.drawer-handle.line span { width: 0.4rem; height: 5rem; margin-inline: 0.2rem; border-radius: 9999px; }
-
-.bottombar {
-  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(0.75rem + env(safe-area-inset-bottom));
-  display: flex; justify-content: space-between; align-items: center; width: min(26rem, 94vw); padding: 0.4rem 0.6rem; border-radius: 9999px;
-  background: rgb(74 38 104 / 0.82); color: #e9ddfb; border: 1px solid rgb(255 255 255 / 0.3);
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgb(46 22 80 / 0.35);
+.drawer-handle span {
+  display: flex; align-items: center; justify-content: center; color: #fff; font-size: calc(var(--s) * 1.6rem); line-height: 1;
+  background: color-mix(in srgb, var(--handle) 82%, transparent); border: 1px solid rgb(255 255 255 / 0.8); box-shadow: 0 4px 14px rgb(74 38 104 / 0.3);
 }
-.bottombar button { display: flex; width: 3.1rem; height: 3.1rem; align-items: center; justify-content: center; border-radius: 9999px; }
-.bottombar button.active { background: #8b5cf6; color: #fff; }
+.drawer-handle.dragging span { outline: 4px solid rgb(255 255 255 / 0.9); transform: scale(1.15); }
+.drawer-handle.half { width: calc(var(--s) * 2.2rem); height: calc(var(--s) * 4rem); }
+.drawer-handle.half span { width: calc(var(--s) * 1.8rem); height: calc(var(--s) * 3.6rem); }
+.drawer-handle.half.right span { border-radius: 4rem 0 0 4rem; }
+.drawer-handle.half.left span { border-radius: 0 4rem 4rem 0; }
+.drawer-handle.line { width: 1.6rem; height: calc(var(--s) * 6rem); }
+.drawer-handle.line span { width: 0.45rem; height: calc(var(--s) * 5rem); margin-inline: 0.2rem; border-radius: 9999px; }

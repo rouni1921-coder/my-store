@@ -24,6 +24,8 @@ export default function ShipButton({ uid, store, order, keys, note, onChange }) 
       </div>
     );
 
+  if (order.status === "delivered" || order.status === "returned") return null;
+
   async function unlock() {
     if (!confirm("تأكدت من حساب الشركة أن الطلبية غير موجودة؟")) return;
     await updateDoc(ref, { sending: deleteField() });
