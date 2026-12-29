@@ -9,7 +9,7 @@
     {
       "binding": "DB",
       "database_name": "my-store-db",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "7f76de04-0191-45a2-99f6-04821e0ab8f1",
       "migrations_dir": "d1/migrations"
     }
   ]
