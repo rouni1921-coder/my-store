@@ -1,37 +1,7 @@
-import { commit, count, get, list, DbError } from "../../../lib/db/core.mjs";
 import { getDB, useD1 } from "../../../lib/db/env";
-import { firebaseConfig } from "../../../lib/config";
-
-// التحقق من هوية المستخدم عبر Firebase Auth
-async function userFrom(request) {
-  const idToken = request.headers.get("authorization")?.replace("Bearer ", "");
-  if (!idToken) return null;
-  const res = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + firebaseConfig.apiKey, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken }),
-  });
-  if (!res.ok) throw new DbError("unauthenticated");
-  const u = (await res.json()).users?.[0];
-  if (!u || u.disabled) throw new DbError("unauthenticated");
-  return { uid: u.localId, email: u.email, emailVerified: u.emailVerified === true };
-}
+import { handleDb } from "../../../lib/db/handler.mjs";
 
 export async function POST(request) {
   if (!useD1) return Response.json({ error: "not-found" }, { status: 404 });
-  try {
-    const text = await request.text();
-    if (text.length > 400000) throw new DbError("invalid-argument");
-    const { op, path, q, writes } = JSON.parse(text);
-    const [db, user] = [await getDB(), await userFrom(request)];
-    if (op === "get") return Response.json({ data: await get(db, user, path) });
-    if (op === "list") return Response.json({ docs: await list(db, user, path, q) });
-    if (op === "count") return Response.json({ count: await count(db, user, path, q) });
-    if (op === "commit") { await commit(db, user, writes); return Response.json({ ok: true }); }
-    throw new DbError("invalid-argument");
-  } catch (e) {
-    const code = e instanceof DbError ? e.code : "unavailable";
-    if (code === "unavailable") console.error("db", e.message);
-    return Response.json({ error: code }, { status: code === "unavailable" ? 500 : 403 });
-  }
+  return handleDb(request, getDB);
 }

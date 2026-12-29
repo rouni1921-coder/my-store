@@ -2,7 +2,7 @@ name: Check Cloudflare build
 on:
   push:
     branches: [main]
-    paths: [d1/**, package.json, wrangler.jsonc, open-next.config.ts, next.config.mjs, app/**, components/**, lib/**, .github/workflows/cloudflare-check.yml]
+    paths: [d1/**, package.json, wrangler.jsonc, open-next.config.ts, next.config.mjs, worker/**, lib/**, .github/workflows/cloudflare-check.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,16 +16,12 @@ jobs:
           node-version: 22
       - run: npm install
       - run: node d1/test.mjs
-      - run: npx opennextjs-cloudflare build
-      # يقيس حجم السيرفر دون نشر (الحد المجاني 3MB مضغوط)
       - run: npx wrangler deploy --dry-run --outdir /tmp/out
-      # تشغيل السيرفر محلياً والتأكد أن الصفحات تفتح
+      # تشغيل السيرفر محلياً والتأكد من الصلاحيات
       - run: |
           npx wrangler d1 execute my-store-db --local --file=d1/schema.sql > /dev/null
           npx wrangler dev --port 8787 > /tmp/dev.log 2>&1 &
-          sleep 15
-          bad=0
-          for p in / /login /signup /dashboard /admin /s/none; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787$p); echo "$p $code"; [ "$code" = 200 ] || bad=1
-          done
-          [ $bad = 0 ] || { sleep 8; echo ===LOG===; grep -v "node_modules" /tmp/dev.log | cut -c1-600 | head -120; exit 1; }
+          sleep 10
+          check() { code=$(curl -s -o /tmp/b -w "%{http_code}" -H "Content-Type: application/json" -d "$1" http://127.0.0.1:8787/api/db); echo "$1 -> $code"; [ "$code" = "$2" ] || { cat /tmp/b /tmp/dev.log; exit 1; }; }
+          check '{"op":"get","path":"slugs/none"}' 200
+          check '{"op":"list","path":"stores"}' 403
