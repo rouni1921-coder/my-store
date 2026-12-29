@@ -20,3 +20,9 @@ jobs:
           code=$(curl -s -o /tmp/p -w "%{http_code}" $U/s/rouni-shop); echo "store -> $code"; [ "$code" = 200 ] || exit 1
           if grep -q "المتجر غير متاح" /tmp/p; then echo "store not found"; exit 1; fi
           for p in / /login /signup /dashboard /admin; do code=$(curl -s -o /dev/null -w "%{http_code}" $U$p); echo "page $p -> $code"; [ "$code" = 200 ] || exit 1; done
+          # موقع Vercel يجب أن يقرأ من D1 أيضاً
+          U=https://my-store-six-pearl.vercel.app
+          check vercel-private '{"op":"list","path":"stores"}' 403
+          check vercel-slug '{"op":"get","path":"slugs/rouni-shop"}' 200
+          code=$(curl -s -o /tmp/p -w "%{http_code}" $U/s/rouni-shop); echo "vercel store -> $code"; [ "$code" = 200 ] || exit 1
+          if grep -q "المتجر غير متاح" /tmp/p; then echo "store not found on vercel"; exit 1; fi

@@ -1,6 +1,5 @@
 // نسخ بيانات المتاجر من Firestore إلى D1 (تشغيل يدوي: node d1/migrate.mjs)
-// يحتاج متغير البيئة FIREBASE_SERVICE_ACCOUNT. لا يكتب فوق وثيقة موجودة في D1
-// إلا مع OVERWRITE=true (قبل التحويل فقط: بعده تصبح D1 هي الأصل).
+// يحتاج متغير البيئة FIREBASE_SERVICE_ACCOUNT. لا يكتب فوق وثيقة موجودة في D1.
 import { createSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -72,7 +71,7 @@ async function copy(col) {
     const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/d1/database/${DBID}/query`, {
       method: "POST",
       headers: { Authorization: "Bearer " + CFTOKEN, "Content-Type": "application/json" },
-      body: JSON.stringify({ sql: `INSERT OR ${process.env.OVERWRITE === "true" ? "REPLACE" : "IGNORE"} INTO docs (path, col, data) VALUES (?, ?, ?)`, params: [col + "/" + id, col, JSON.stringify(fields)] }),
+      body: JSON.stringify({ sql: "INSERT OR IGNORE INTO docs (path, col, data) VALUES (?, ?, ?)", params: [col + "/" + id, col, JSON.stringify(fields)] }),
     });
     const data = await res.json();
     if (!res.ok || !data.success) throw new Error("D1: " + JSON.stringify(data.errors || res.status));
