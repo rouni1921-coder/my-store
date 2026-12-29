@@ -7,6 +7,7 @@ import Icon from "./Icon";
 import { wilayas } from "../lib/wilayas";
 import { useDoc } from "../lib/useDoc";
 import Delivery from "./Delivery";
+import DrawerSettings from "./DrawerSettings";
 
 function Info({ uid, store, setStore }) {
   const [form, setForm] = useState({ name: store.name, phone: store.phone, wilaya: store.wilaya });
@@ -74,12 +75,13 @@ function StoreLink({ store }) {
 // [المعرف، المجموعة، الأيقونة، العنوان، الوصف، المكون أو null للانتقال إلى القسم]
 const cards = [
   ["account", "الحساب", "user", "الحساب الشخصي", "معلومات الحساب وكلمة المرور", Account],
+  ["drawer", "الحساب", "menu", "المظهر والقائمة الجانبية", "شكل مقبض القائمة وجهتها", DrawerSettings],
   ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في homez ezy life", null],
   ["info", "المتجر", "home", "معلومات المتجر", "الاسم والهاتف والولاية", Info],
   ["link", "المتجر", "link", "رابط المتجر الإلكتروني", "رابط متجرك لمشاركته مع الزبائن", StoreLink],
   ["design", "المتجر", "design", "تصميم المتجر", "اللوغو والألوان وصورة الغلاف", null],
   ["rates", "التوصيل", "couriers", "أسعار الشحن والتوصيل", "أسعار المنزل والمكتب لكل ولاية", ({ uid }) => <Delivery uid={uid} />],
-  ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "مفاتيح Yalidine وZR وNOEST وEcotrack", null],
+  ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "أشهر 10 شركات والإرسال التلقائي", null],
   ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "بيكسل فيسبوك وتيك توك", Pixels],
   ["coupons", "التسويق", "coupons", "القسائم والتخفيضات", "أكواد التخفيض للزبائن", null],
   ["pages", "التسويق", "pages", "صفحات الهبوط", "صفحة خاصة لكل منتج", null],

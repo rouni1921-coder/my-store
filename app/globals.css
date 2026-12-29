@@ -11,3 +11,72 @@
   .btn2 { @apply rounded-xl border border-slate-300 bg-white px-4 py-2 text-center font-semibold; }
   .card { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
 }
+
+/* ---------- لوحة التاجر: تصميم زجاجي بنفسجي ---------- */
+.dash {
+  color: #2e1650;
+  background:
+    radial-gradient(circle at 85% 8%, #c4a5f5 0, transparent 40%),
+    radial-gradient(circle at 5% 45%, #e9b8ee 0, transparent 38%),
+    radial-gradient(circle at 80% 95%, #a5a8f5 0, transparent 40%),
+    #efe9fa;
+  background-attachment: fixed;
+}
+.glass {
+  background: rgb(255 255 255 / 0.62);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 12px 40px rgb(74 38 104 / 0.18);
+}
+.dash .card {
+  background: rgb(255 255 255 / 0.55);
+  border-color: rgb(255 255 255 / 0.85);
+  border-radius: 1.5rem;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 8px 24px rgb(74 38 104 / 0.1);
+}
+.dash .btn2 { background: rgb(255 255 255 / 0.7); border-color: rgb(255 255 255 / 0.9); border-radius: 9999px; }
+.dash .btn2.selected { background: #6d3a91; color: #fff; }
+.dash .btn { background: linear-gradient(135deg, #8b5cf6, #6d3a91); border-radius: 9999px; }
+.dash .input { background: rgb(255 255 255 / 0.75); }
+
+.bubble {
+  display: flex; flex: none; width: 2.9rem; height: 2.9rem; align-items: center; justify-content: center;
+  border-radius: 9999px; background: rgb(255 255 255 / 0.85); color: #6d3a91; box-shadow: 0 3px 10px rgb(74 38 104 / 0.12);
+}
+.profile { background: rgb(255 255 255 / 0.6); border: 1px solid #fff; }
+
+.drawer {
+  position: fixed; z-index: 45; top: 0.75rem; bottom: 0.75rem; width: min(19rem, 82vw);
+  display: flex; flex-direction: column; padding: 0.75rem; border-radius: 2.25rem; color: #2e1650;
+  transition: transform 0.25s ease, visibility 0.25s;
+  visibility: hidden;
+}
+.drawer.right { right: 0.6rem; transform: translateX(115%); }
+.drawer.left { left: 0.6rem; transform: translateX(-115%); }
+.drawer.open { transform: none; visibility: visible; }
+.drawer .item { display: flex; width: 100%; align-items: center; gap: 0.9rem; padding: 0.45rem 0.4rem; border-radius: 9999px; text-align: right; font-weight: 600; }
+.drawer .item.active { background: rgb(109 58 145 / 0.14); }
+.drawer .item.active .bubble { background: #6d3a91; color: #fff; }
+
+.drawer-handle { position: fixed; z-index: 35; top: 45%; display: flex; align-items: center; touch-action: none; }
+.drawer-handle.right { right: 0; justify-content: flex-end; }
+.drawer-handle.left { left: 0; justify-content: flex-start; }
+.drawer-handle span { display: block; background: rgb(109 58 145 / 0.75); border: 1px solid rgb(255 255 255 / 0.8); box-shadow: 0 4px 14px rgb(74 38 104 / 0.3); }
+.drawer-handle.half { width: 2rem; height: 3.5rem; }
+.drawer-handle.half span { width: 1.4rem; height: 2.8rem; }
+.drawer-handle.half.right span { border-radius: 3rem 0 0 3rem; }
+.drawer-handle.half.left span { border-radius: 0 3rem 3rem 0; }
+.drawer-handle.line { width: 1.6rem; height: 6rem; }
+.drawer-handle.line span { width: 0.4rem; height: 5rem; margin-inline: 0.2rem; border-radius: 9999px; }
+
+.bottombar {
+  position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  display: flex; justify-content: space-between; align-items: center; width: min(26rem, 94vw); padding: 0.4rem 0.6rem; border-radius: 9999px;
+  background: rgb(74 38 104 / 0.82); color: #e9ddfb; border: 1px solid rgb(255 255 255 / 0.3);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px rgb(46 22 80 / 0.35);
+}
+.bottombar button { display: flex; width: 3.1rem; height: 3.1rem; align-items: center; justify-content: center; border-radius: 9999px; }
+.bottombar button.active { background: #8b5cf6; color: #fff; }

@@ -4,6 +4,7 @@ import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } fro
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";
+import { loadCouriers, shipOrder } from "../lib/shipOrder";
 import { moveToTrash } from "../lib/trash";
 
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", cancelled: "ملغى" };
@@ -13,6 +14,10 @@ export default function Orders({ uid, store, search }) {
   const [list, setList] = useState(null);
   const [size, setSize] = useState(20);
   const [error, setError] = useState("");
+  const [keys, setKeys] = useState({});
+  const [notes, setNotes] = useState({});
+  useEffect(() => { loadCouriers(uid).then(setKeys).catch(() => {}); }, [uid]);
+  const patchOrder = (id, patch) => setList((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   async function load() {
     try {
@@ -30,12 +35,25 @@ export default function Orders({ uid, store, search }) {
 
   const shown = list?.filter((o) => !search || o.phone.includes(search) || o.name.includes(search));
 
-  async function setStatus(id, status) {
+  async function setStatus(order, status) {
+    const { id } = order;
     try {
       await updateDoc(doc(db, "stores", uid, "orders", id), { status });
-      setList((l) => l.map((o) => (o.id === id ? { ...o, status } : o)));
+      patchOrder(id, { status });
     } catch (e) {
-      setError("تعذر التعديل: " + e.code);
+      return setError("تعذر التعديل: " + e.code);
+    }
+    // الإرسال التلقائي عند التأكيد
+    const auto = keys._auto;
+    if (status !== "confirmed" || !auto?.on || !auto.courier || order.tracking || order.sending || order.type === "digital") return;
+    const note = (text) => setNotes((n) => ({ ...n, [id]: text }));
+    note("جارٍ الإرسال إلى " + auto.courier + "...");
+    try {
+      const { patch, message } = await shipOrder({ uid, store, order: { ...order, status }, courier: auto.courier, ask: false });
+      if (patch) patchOrder(id, patch);
+      note(message || "");
+    } catch (e) {
+      note("لم تُرسل تلقائياً: " + e.message);
     }
   }
 
@@ -68,11 +86,11 @@ export default function Orders({ uid, store, search }) {
             {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}
             {" · "}{o.createdAt?.toDate().toLocaleString("ar-DZ")}
           </p>
-          <ShipButton uid={uid} store={store} order={o}
-            onChange={(patch) => setList((l) => l.map((x) => (x.id === o.id ? { ...x, ...patch } : x)))} />
+          <ShipButton uid={uid} store={store} order={o} keys={keys} note={notes[o.id]}
+            onChange={(patch) => patchOrder(o.id, patch)} />
           <div className="flex gap-2">
             <a className="btn2" href={"tel:" + o.phone} dir="ltr">{o.phone}</a>
-            <select className="input" value={o.status} onChange={(e) => setStatus(o.id, e.target.value)}>
+            <select className="input" value={o.status} onChange={(e) => setStatus(o, e.target.value)}>
               {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <button className="btn2 shrink-0 text-red-600" onClick={() => remove(o.id)}>حذف</button>

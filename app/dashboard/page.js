@@ -8,6 +8,7 @@ import { auth, db } from "../../lib/firebase";
 import { isAdmin } from "../../lib/admin";
 import { installApp } from "../../lib/install";
 import Icon from "../../components/Icon";
+import Drawer from "../../components/Drawer";
 import StoreSetup from "../../components/StoreSetup";
 import Overview from "../../components/Overview";
 import Products from "../../components/Products";
@@ -46,7 +47,6 @@ export default function Dashboard() {
   const [tab, setTab] = useState("home");
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [wide, setWide] = useState(true);
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState("");
   const [count, setCount] = useState(null);
@@ -91,76 +91,74 @@ export default function Dashboard() {
     } catch {}
   }
 
-  function toggleMenu() {
-    if (matchMedia("(min-width: 768px)").matches) setWide(!wide);
-    else setOpen(true);
-  }
+  const avatar = logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : store.name.slice(0, 1);
+  const bar = [["home", "الرئيسية"], ["products", "المنتجات"], ["orders", "الطلبات"], ["couriers", "التوصيل"], ["business", "الأعمال"]];
 
   return (
-    <div className="min-h-screen md:flex">
-      {open && <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setOpen(false)} />}
-      <aside className={`fixed inset-y-0 right-0 z-40 flex w-72 flex-col overflow-y-auto bg-brand-900 p-4 text-white transition-transform md:sticky md:top-0 md:h-screen md:shrink-0 md:translate-x-0 ${open ? "translate-x-0" : "translate-x-full"} ${wide ? "" : "md:hidden"}`}>
-        <div className="flex items-center gap-2">
-          <img src="/icon-192.png" alt="" className="h-16 w-16 rounded-2xl" />
-          <p className="text-2xl font-black" dir="ltr">homez ezy life</p>
+    <div className="dash min-h-screen">
+      <Drawer open={open} setOpen={setOpen}>
+        <span className="mx-auto mb-3 block h-1.5 w-14 shrink-0 rounded-full bg-violet-900/25" />
+        <div className="profile flex shrink-0 items-center gap-3 rounded-3xl p-3">
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-violet-700 text-2xl font-black text-white">{avatar}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg font-bold">{store.name}</span>
+            <span className="block text-sm text-violet-900/60">المدير</span>
+          </span>
+          <button className="bubble" aria-label="مشاركة رابط المتجر" onClick={share}><Icon name="share" /></button>
         </div>
 
-        <div className="my-6 flex items-center gap-3">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-amber-300 bg-white text-3xl font-black text-brand-900">
-            {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : store.name.slice(0, 1)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-center font-bold">{store.name}</p>
-            <div className="mt-2 flex overflow-hidden rounded-full border border-violet-300">
-              <a className="flex-1 p-2 text-center text-sm font-bold" href={path} target="_blank">{copied ? "تم النسخ ✅" : "عرض المتجر"}</a>
-              <button className="bg-violet-300 px-3 text-brand-900" aria-label="مشاركة رابط المتجر" onClick={share}><Icon name="share" className="h-5 w-5" /></button>
-            </div>
-          </div>
-        </div>
-
-        <nav className="flex flex-col gap-1">
-          {sections.map(([id, label]) => (
-            <button key={id} onClick={() => go(id)}
-              className={`flex items-center gap-4 rounded-xl px-3 py-4 text-right text-lg ${tab === id ? "bg-white/15 font-bold" : "text-violet-50 hover:bg-white/10"}`}>
-              <Icon name={id} />{label}
+        <nav className="my-2 min-h-0 flex-1 overflow-y-auto">
+          {sections.filter(([id]) => id !== "settings").map(([id, label]) => (
+            <button key={id} onClick={() => go(id)} className={`item ${tab === id ? "active" : ""}`}>
+              <span className="bubble"><Icon name={id} /></span>{label}
             </button>
           ))}
+          <a className="item" href={path} target="_blank"><span className="bubble"><Icon name="link" /></span>{copied ? "تم النسخ ✅" : "عرض المتجر"}</a>
+          <button className="item" onClick={installApp}><span className="bubble"><Icon name="products" /></span>حمّل تطبيق المنصة</button>
         </nav>
-        <button className="mt-4 shrink-0 border-t border-white/15 pt-5 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
-      </aside>
+        <button onClick={() => go("settings")} className={`item shrink-0 border-t border-violet-900/15 ${tab === "settings" ? "active" : ""}`}>
+          <span className="bubble"><Icon name="settings" /></span>الإعدادات
+        </button>
+      </Drawer>
 
-      <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 bg-white p-3 shadow-sm">
-          <button className="p-2 text-brand-700" aria-label="القائمة" onClick={toggleMenu}><Icon name="menu" className="h-7 w-7" /></button>
-          <form className="order-last flex w-full overflow-hidden rounded-xl border-2 border-brand-700 md:order-none md:w-80"
-            onSubmit={(e) => { e.preventDefault(); setSearch(e.target.q.value.trim()); go("orders"); }}>
-            <input name="q" className="min-w-0 flex-1 px-3 py-2 outline-none" placeholder="البحث عن طلبية (هاتف أو اسم)" />
-            <button className="bg-brand-700 px-4 text-white" aria-label="بحث"><Icon name="search" className="h-5 w-5" /></button>
-          </form>
-          <button className="mr-auto rounded-full border border-slate-200 px-4 py-2 text-sm font-bold text-brand-700" onClick={() => { setSearch(""); go("orders"); }}>
-            {count ?? "…"} طلبية جديدة
-          </button>
-          <div className="relative">
-            <button className="rounded-xl bg-violet-50 p-2 text-brand-700" aria-label="الحساب" onClick={() => setMenu(!menu)}><Icon name="user" /></button>
-            {menu && (
-              <div className="absolute left-0 top-12 w-56 space-y-2 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg">
-                <p className="truncate text-sm text-slate-500" dir="ltr">{user.email}</p>
-                <button className="btn2 w-full" onClick={() => go("settings")}>الإعدادات</button>
-                {isAdmin(user) && <Link href="/admin" className="btn2 block">المدير العام</Link>}
-                <button className="btn2 w-full text-red-600" onClick={() => signOut(auth)}>خروج</button>
-              </div>
-            )}
-          </div>
-        </header>
-        {store.active === false && (
-          <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
-        )}
-        <main className="mx-auto max-w-5xl p-4 pb-16">
-          {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-700">{title}</h1>}
-          <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
-        </main>
-        <p className="pb-4 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
-      </div>
+      <header className="glass sticky top-0 z-20 mx-2 flex flex-wrap items-center gap-2 rounded-b-3xl p-3">
+        <form className="order-last flex w-full overflow-hidden rounded-full border border-white/70 bg-white/60 md:order-none md:w-80"
+          onSubmit={(e) => { e.preventDefault(); setSearch(e.target.q.value.trim()); go("orders"); }}>
+          <input name="q" className="min-w-0 flex-1 bg-transparent px-4 py-2 outline-none" placeholder="البحث عن طلبية (هاتف أو اسم)" />
+          <button className="bg-brand-700 px-4 text-white" aria-label="بحث"><Icon name="search" className="h-5 w-5" /></button>
+        </form>
+        <button className="btn2 text-sm font-bold text-brand-700" onClick={() => { setSearch(""); go("orders"); }}>
+          {count ?? "…"} طلبية جديدة
+        </button>
+        <div className="relative mr-auto">
+          <button className="bubble" aria-label="الحساب" onClick={() => setMenu(!menu)}><Icon name="user" /></button>
+          {menu && (
+            <div className="glass absolute left-0 top-14 z-30 w-56 space-y-2 rounded-2xl p-3">
+              <p className="truncate text-sm text-slate-600" dir="ltr">{user.email}</p>
+              <button className="btn2 w-full" onClick={() => go("settings")}>الإعدادات</button>
+              {isAdmin(user) && <Link href="/admin" className="btn2 block">المدير العام</Link>}
+              <button className="btn2 w-full text-red-600" onClick={() => signOut(auth)}>خروج</button>
+            </div>
+          )}
+        </div>
+      </header>
+      {store.active === false && (
+        <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
+      )}
+      <main className="mx-auto max-w-5xl p-4 pb-32">
+        {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
+        <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
+        <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
+      </main>
+
+      <nav className="bottombar">
+        {bar.map(([id, label]) => (
+          <button key={id} aria-label={label} className={tab === id ? "active" : ""} onClick={() => go(id)}><Icon name={id} /></button>
+        ))}
+        <button aria-label="القائمة" onClick={() => setOpen(true)}>
+          <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border-2 border-white/70 text-sm font-bold">{avatar}</span>
+        </button>
+      </nav>
     </div>
   );
 }
