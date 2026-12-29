@@ -28,4 +28,4 @@ jobs:
           for p in / /login /signup /dashboard /admin /s/none; do
             code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787$p); echo "$p $code"; [ "$code" = 200 ] || bad=1
           done
-          [ $bad = 0 ] || { head -c 6000 /tmp/dev.log; exit 1; }
+          [ $bad = 0 ] || { sleep 8; echo ===LOG===; grep -v "node_modules" /tmp/dev.log | cut -c1-600 | head -120; exit 1; }
