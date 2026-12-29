@@ -14,8 +14,8 @@ export default function Home() {
   return (
     <main>
       <section className="bg-gradient-to-b from-violet-900 to-violet-700 px-5 py-16 text-center text-white">
-        <img src="/icon-512.png" alt="Rouni Shop" className="mx-auto mb-4 h-40 w-40 rounded-3xl" />
-        <p className="mb-2 text-2xl font-black">Rouni Shop</p>
+        <img src="/icon-512.png" alt="homez ezy life" className="mx-auto mb-4 h-40 w-40 rounded-3xl" />
+        <p className="mb-2 text-2xl font-black">homez ezy life</p>
         <h1 className="mx-auto max-w-2xl text-4xl font-black leading-snug">متجرك الإلكتروني جاهز في دقائق</h1>
         <p className="mx-auto mt-4 max-w-xl text-violet-100">منصة جزائرية لإدارة المنتجات والطلبيات والتوصيل في مكان واحد.</p>
         <div className="mx-auto mt-8 flex max-w-sm flex-col gap-3">

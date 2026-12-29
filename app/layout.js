@@ -5,8 +5,11 @@ import PWA from "../components/PWA";
 const cairo = Cairo({ subsets: ["arabic", "latin"] });
 
 export const metadata = {
-  title: "Rouni Shop | أنشئ متجرك الإلكتروني",
-  description: "منصة جزائرية لإنشاء المتاجر مع الدفع عند الاستلام",
+  metadataBase: new URL("https://my-store.rouni1921.workers.dev"),
+  title: "homez ezy life | أنشئ متجرك الإلكتروني",
+  description: "homez ezy life: منصة جزائرية لإنشاء متجرك الإلكتروني مع الدفع عند الاستلام. افتح حسابك الآن.",
+  applicationName: "homez ezy life",
+  openGraph: { title: "homez ezy life", siteName: "homez ezy life", images: ["/icon-512.png"], locale: "ar_DZ", type: "website" },
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
 };
 export const viewport = { themeColor: "#5b21b6" };

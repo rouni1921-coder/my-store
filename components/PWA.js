@@ -33,7 +33,7 @@ export default function PWA() {
     <div className="fixed inset-x-3 top-3 z-50 mx-auto max-w-md rounded-2xl bg-slate-900 p-3 text-white shadow-xl">
       {update ? (
         <div className="flex items-center gap-3">
-          <p className="flex-1">يوجد تحديث جديد لـ Rouni Shop</p>
+          <p className="flex-1">يوجد تحديث جديد لـ homez ezy life</p>
           <button className="btn w-auto shrink-0" onClick={() => location.reload()}>تحديث الآن</button>
         </div>
       ) : (

@@ -1,7 +1,7 @@
 export default function manifest() {
   return {
-    name: "روني شوب",
-    short_name: "روني شوب",
+    name: "homez ezy life",
+    short_name: "homez ezy life",
     start_url: "/dashboard",
     display: "standalone",
     dir: "rtl",
