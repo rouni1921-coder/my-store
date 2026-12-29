@@ -15,7 +15,6 @@
     "tailwindcss": "^4"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "^1",
     "wrangler": "^4"
   }
 }

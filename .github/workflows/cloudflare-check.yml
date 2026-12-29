@@ -1,8 +1,8 @@
 name: Check Cloudflare build
 on:
   push:
-    branches: [main]
-    paths: [d1/**, package.json, wrangler.jsonc, open-next.config.ts, next.config.mjs, worker/**, lib/**, .github/workflows/cloudflare-check.yml]
+    branches: [main, cf-static]
+    paths: [d1/**, package.json, wrangler.jsonc, next.config.mjs, worker/**, lib/**, app/**, components/**, .github/workflows/cloudflare-check.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,9 @@ jobs:
           node-version: 22
       - run: npm install
       - run: node d1/test.mjs
+      - run: npm run build
+      # نفس بناء Vercel للتأكد أنه لا ينكسر
+      - run: cp -r out /tmp/out-cf && VERCEL=1 npx next build && rm -rf out && cp -r /tmp/out-cf out
       - run: npx wrangler deploy --dry-run --outdir /tmp/out
       # تشغيل السيرفر محلياً والتأكد من الصلاحيات
       - run: |
@@ -25,3 +28,7 @@ jobs:
           check() { code=$(curl -s -o /tmp/b -w "%{http_code}" -H "Content-Type: application/json" -d "$1" http://127.0.0.1:8787/api/db); echo "$1 -> $code"; [ "$code" = "$2" ] || { cat /tmp/b /tmp/dev.log; exit 1; }; }
           check '{"op":"get","path":"slugs/none"}' 200
           check '{"op":"list","path":"stores"}' 403
+          for p in / /login /signup /dashboard /admin /s/shop-x /s/shop-x/p/abc /manifest.webmanifest; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787$p); echo "$p $code"; [ "$code" = 200 ] || { cat /tmp/dev.log; exit 1; }
+          done
+          code=$(curl -s -o /tmp/b -w "%{http_code}" "http://127.0.0.1:8787/api/store?slug=none"); echo "store api $code"; [ "$code" = 200 ] || { cat /tmp/b /tmp/dev.log; exit 1; }

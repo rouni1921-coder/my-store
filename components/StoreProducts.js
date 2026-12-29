@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "../lib/data";
 import { db } from "../lib/firebase";
 import { cdn } from "../lib/image";
@@ -54,7 +53,7 @@ export default function StoreProducts({ store, first }) {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
         {list.length === 0 && <p className="col-span-full text-center">{term ? "لا توجد نتيجة." : "لا توجد منتجات بعد."}</p>}
         {list.map((p) => (
-          <Link key={p.id} href={`/s/${store.slug}/p/${p.id}`} prefetch={false} className="card p-2 text-right">
+          <a key={p.id} href={`/s/${store.slug}/p/${p.id}`} className="card p-2 text-right">
             {p.image && <img src={cdn(p.image, 500)} alt={p.name} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />}
             <p className="mt-2 font-bold">{p.name}</p>
             <p className="font-black text-violet-700">
@@ -62,7 +61,7 @@ export default function StoreProducts({ store, first }) {
               {p.sale > 0 && <s className="mr-2 text-sm font-normal text-slate-400">{p.price}</s>}
             </p>
             <span className="btn mt-2 p-2" style={{ background: color }}>اطلب الآن</span>
-          </Link>
+          </a>
         ))}
       </div>
       {more && <button className="btn2 mt-3 w-full" disabled={busy} onClick={() => load(term, list[list.length - 1])}>عرض المزيد</button>}
