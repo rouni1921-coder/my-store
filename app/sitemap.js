@@ -1,3 +1,3 @@
 export default function sitemap() {
-  return ["/", "/signup"].map((p) => ({ url: "https://my-store.rouni1921.workers.dev" + p }));
+  return ["/", "/signup"].map((p) => ({ url: "https://my-store-six-pearl.vercel.app" + p }));
 }

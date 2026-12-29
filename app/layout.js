@@ -5,7 +5,7 @@ import PWA from "../components/PWA";
 const cairo = Cairo({ subsets: ["arabic", "latin"] });
 
 export const metadata = {
-  metadataBase: new URL("https://my-store.rouni1921.workers.dev"),
+  metadataBase: new URL("https://my-store-six-pearl.vercel.app"),
   title: "homez ezy life | هوم إيزي لايف",
   description: "homez ezy life (هوم إيزي لايف): منصة جزائرية لإنشاء متجرك الإلكتروني مع الدفع عند الاستلام. افتح حسابك الآن.",
   applicationName: "homez ezy life",
