@@ -1,0 +1,22 @@
+name: Smoke test live D1 site
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/d1-smoke.yml]
+permissions: {}
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U=https://my-store.rouni1921.workers.dev
+          api() { curl -s -o /tmp/b -w "%{http_code}" -H "Content-Type: application/json" -d "$1" $U/api/db; }
+          check() { code=$(api "$2"); echo "$1 -> $code"; [ "$code" = "$3" ] || { cat /tmp/b; exit 1; }; }
+          check public-slug '{"op":"get","path":"slugs/rouni-shop"}' 200
+          check public-products '{"op":"list","path":"stores/none/products","q":{"order":["__name__","asc"],"limit":20}}' 200
+          check private-stores '{"op":"list","path":"stores"}' 403
+          check anon-write '{"op":"commit","writes":[{"type":"set","path":"platform/payment","data":{"ccp":"x"}}]}' 403
+          curl -s -o /tmp/p -w "store page %{http_code}\n" $U/s/rouni-shop
+          if grep -q "المتجر غير متاح" /tmp/p; then echo "store not found"; exit 1; fi
+          for p in / /login /signup /dashboard; do curl -s -o /dev/null -w "$p %{http_code}\n" $U$p; done
