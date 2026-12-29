@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, query, where, writeBatch } from "firebase/firestore";
+import { collection, doc, getDocs, query, where, writeBatch } from "../lib/data";
 import { db } from "../lib/firebase";
 import { useDoc } from "../lib/useDoc";
 

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
+import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "../lib/data";
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 import { loadCommunes } from "../lib/communes";

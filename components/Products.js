@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addDoc, collection, deleteDoc, doc, documentId, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, doc, documentId, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "../lib/data";
 import { db } from "../lib/firebase";
 import { cdn, uploadImage } from "../lib/image";
 

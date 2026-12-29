@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { doc, getDoc, writeBatch, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, writeBatch, serverTimestamp } from "../lib/data";
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 

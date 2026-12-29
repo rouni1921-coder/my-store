@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "firebase/firestore";
+import { collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "../lib/data";
 import { db } from "../lib/firebase";
 import { cdn } from "../lib/image";
 import { startPixel, startTikTok } from "../lib/pixel";

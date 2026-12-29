@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signInWithEmailAndPassword, sendPasswordResetEmail } from "firebase/auth";
 import { auth, db } from "../../lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { doc, getDoc } from "../../lib/data";
 import AuthShell, { PasswordInput, field, submitButton } from "../../components/AuthShell";
 import { authError } from "../../lib/authErrors";
 

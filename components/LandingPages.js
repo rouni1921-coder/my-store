@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocs } from "../lib/data";
 import { db } from "../lib/firebase";
 import { useDoc } from "../lib/useDoc";
 

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { deleteField, doc, getDoc, runTransaction, updateDoc } from "firebase/firestore";
+import { deleteField, doc, getDoc, runTransaction, updateDoc } from "../lib/data";
 import { auth, db } from "../lib/firebase";
 import { loadCommunes } from "../lib/communes";
 

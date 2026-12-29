@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { doc, updateDoc } from "firebase/firestore";
+import { doc, updateDoc } from "../lib/data";
 import { sendPasswordResetEmail } from "firebase/auth";
 import { auth, db } from "../lib/firebase";
 import Icon from "./Icon";

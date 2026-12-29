@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } from "firebase/firestore";
+import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } from "../lib/data";
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";

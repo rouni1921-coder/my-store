@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { onAuthStateChanged } from "firebase/auth";
-import { collection, doc, getDocs, updateDoc } from "firebase/firestore";
+import { collection, doc, getDocs, updateDoc } from "../../lib/data";
 import { auth, db } from "../../lib/firebase";
 import { isAdmin, verify } from "../../lib/admin";
 import AdminBilling from "../../components/AdminBilling";
