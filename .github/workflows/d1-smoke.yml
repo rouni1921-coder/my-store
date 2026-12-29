@@ -23,3 +23,5 @@ jobs:
           check vercel-slug '{"op":"get","path":"slugs/rouni-shop"}' 200
           code=$(curl -s -o /tmp/p -w "%{http_code}" $U/s/rouni-shop); echo "vercel store -> $code"; [ "$code" = 200 ] || exit 1
           curl -s "$U/api/store?slug=rouni-shop" | grep -q '"store"' || { echo "store not found"; exit 1; }
+          # صفحات Cloudflare
+          for p in / /login /signup /dashboard /admin /s/rouni-shop /s/rouni-shop/p/abc "/api/store?slug=rouni-shop"; do code=$(curl -s -o /dev/null -w "%{http_code}" "https://my-store.rouni1921.workers.dev$p"); echo "page $p -> $code"; [ "$code" = 200 ] || exit 1; done
