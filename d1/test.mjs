@@ -144,7 +144,7 @@ const img = (n) => `https://res.cloudinary.com/fg2l6id0/image/upload/v1/${n}.web
 const destroyed = [];
 globalThis.fetch = async (_u, o) => { destroyed.push(o.body.get("public_id")); return Response.json({ result: "ok" }); };
 const env = { DB: db, CLOUDINARY_API_KEY: "k", CLOUDINARY_API_SECRET: "s" };
-const later = () => removeImages(env, Date.now() + 2 * 24 * 60 * 60 * 1000);
+const later = () => removeImages(env, Date.now() + TRASH_MS + 1000);
 await ok(commit(db, A, [set("stores/a/products/i1", { ...product, image: img("oldimage01") })]));
 await ok(commit(db, A, [set("stores/a/products/i2", { ...product, image: img("sharedimg1") })]));
 await ok(commit(db, A, [set("stores/a/products/i3", { ...product, image: img("sharedimg1") })]));

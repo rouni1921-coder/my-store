@@ -34,7 +34,7 @@ export default function Trash({ uid }) {
 
   return (
     <div className="space-y-3">
-      <p className="text-sm text-slate-500">العناصر المحذوفة تبقى 3 أيام، ثم تُمسح نهائياً.</p>
+      <p className="text-sm text-slate-500">العناصر المحذوفة تبقى يومين، ثم تُمسح نهائياً.</p>
       {error && <p className="text-red-600">{error}</p>}
       {list === null && !error && <p className="text-center">جارٍ التحميل...</p>}
       {list?.length === 0 && <p className="card text-center">السلة فارغة.</p>}

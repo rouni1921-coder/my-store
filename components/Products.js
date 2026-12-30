@@ -73,7 +73,7 @@ export default function Products({ uid }) {
     setError("");
     try {
       const image = await uploadImage(file);
-      // نسجل الرفع: إذا لم تُحفظ الصورة في منتج تُمسح بعد يوم
+      // نسجل الرفع: إذا لم تُحفظ الصورة في منتج تُمسح بعد يومين
       const key = image.split("/").pop().split(".")[0];
       setDoc(doc(db, "stores", uid, "uploads", key), { url: image, at: serverTimestamp() }).catch(() => {});
       setForm((f) => ({ ...f, image }));

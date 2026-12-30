@@ -6,10 +6,10 @@ import { cleanup } from "../lib/db/core.mjs";
 import { removeImages } from "../lib/db/images.mjs";
 
 export default {
-  async scheduled(event, env) {
-    // التنظيف مرة في اليوم، والصور كل ساعة (20 في كل مرة)
-    if (event.cron === "17 3 * * *") await cleanup(env.DB);
-    else await removeImages(env);
+  async scheduled(_event, env) {
+    // كل ساعة: المحذوفات المنتهية ثم صورها
+    await cleanup(env.DB);
+    await removeImages(env);
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
