@@ -25,3 +25,8 @@ jobs:
           curl -s "$U/api/store?slug=rouni-shop" | grep -q '"store"' || { echo "store not found"; exit 1; }
           # صفحات Cloudflare
           for p in / /login /signup /dashboard /admin /s/rouni-shop /s/rouni-shop/p/abc "/api/store?slug=rouni-shop"; do code=$(curl -s -o /dev/null -w "%{http_code}" "https://my-store.rouni1921.workers.dev$p"); echo "page $p -> $code"; [ "$code" = 200 ] || exit 1; done
+          # الدومين الجديد: الصفحات والقراءة والكتابة (الكتابة المرفوضة يجب أن ترجع 403)
+          U=https://homezezylife.comni.site
+          check domain-slug '{"op":"get","path":"slugs/rouni-shop"}' 200
+          check domain-private '{"op":"list","path":"stores"}' 403
+          for p in / /login /signup /dashboard /s/rouni-shop "/api/store?slug=rouni-shop"; do code=$(curl -s -o /dev/null -w "%{http_code}" "$U$p"); echo "domain $p -> $code"; [ "$code" = 200 ] || exit 1; done

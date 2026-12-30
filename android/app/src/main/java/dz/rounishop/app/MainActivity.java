@@ -26,7 +26,7 @@ import android.webkit.WebViewClient;
 
 // التطبيق يعرض موقع المنصة، فكل تحديث للموقع يظهر فيه تلقائياً
 public class MainActivity extends Activity {
-    private static final String HOST = "my-store-six-pearl.vercel.app";
+    private static final String HOST = "homezezylife.comni.site";
     private static final String START = "https://" + HOST + "/dashboard";
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;

@@ -6,7 +6,7 @@ import I18n from "../components/I18n";
 const font = Baloo_Bhaijaan_2({ subsets: ["arabic", "latin", "latin-ext"] });
 
 export const metadata = {
-  metadataBase: new URL("https://my-store-six-pearl.vercel.app"),
+  metadataBase: new URL("https://homezezylife.comni.site"),
   title: "homez ezy life | هوم إيزي لايف",
   description: "homez ezy life (هوم إيزي لايف): منصة جزائرية لإنشاء متجرك الإلكتروني مع الدفع عند الاستلام. افتح حسابك الآن.",
   applicationName: "homez ezy life",

@@ -9,7 +9,7 @@ const site = {
   "@type": "WebSite",
   name: "homez ezy life",
   alternateName: ["هوم إيزي لايف", "هوم ايزي لايف", "Homez Ezy Life", "HomezEzyLife"],
-  url: "https://my-store-six-pearl.vercel.app/",
+  url: "https://homezezylife.comni.site/",
 };
 
 // الصفحة الرئيسية هي نفس شاشة الدخول التي تظهر في التطبيق
