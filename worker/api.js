@@ -17,23 +17,18 @@ export default {
       if (hit) return hit;
       try {
         const data = await storePage(env.DB, url.searchParams.get("slug"), url.searchParams.get("id"));
-        const res = Response.json({ data }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=120" } });
+        const res = new Response(`{"data":${data}}`, { headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "public, max-age=0, s-maxage=60",
+          // Vercel يحفظ الرد دقيقة، فلا يصل زبائنه إلى السيرفر في كل زيارة
+          "Vercel-CDN-Cache-Control": "max-age=60",
+        } });
         if (cache) ctx.waitUntil(cache.put(request, res.clone()));
         return res;
       } catch (e) {
         console.error("store", e.message);
         return Response.json({ error: "unavailable" }, { status: 500 });
       }
-    }
-    if (pathname.startsWith("/s/")) {
-      // الروابط القديمة ?p=
-      const p = url.searchParams.get("p");
-      if (p && /^[A-Za-z0-9_-]+$/.test(p)) {
-        url.searchParams.delete("p");
-        url.pathname = pathname.replace(/\/$/, "") + "/p/" + p;
-        return Response.redirect(url.toString(), 302);
-      }
-      return env.ASSETS.fetch(new URL("/store", url));
     }
     return env.ASSETS.fetch(request);
   },

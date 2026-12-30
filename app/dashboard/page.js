@@ -65,9 +65,9 @@ export default function Dashboard() {
     if (!uid) return;
     setCount((c) => c ?? readCache(uid + ":new"));
     setLogo((l) => l || readCache(uid + ":logo") || "");
-    getCountFromServer(query(collection(db, "stores", uid, "orders"), where("status", "==", "new")))
+    if (tab === "home" || tab === "orders") getCountFromServer(query(collection(db, "stores", uid, "orders"), where("status", "==", "new")))
       .then((s) => { writeCache(uid + ":new", s.data().count); setCount(s.data().count); }).catch(() => {});
-    getDoc(doc(db, "stores", uid, "config", "design"))
+    if (tab === "home") getDoc(doc(db, "stores", uid, "config", "design"))
       .then((s) => { writeCache(uid + ":logo", s.data()?.logo || ""); setLogo(s.data()?.logo || ""); }).catch(() => {});
   }, [uid, tab]);
 

@@ -11,6 +11,9 @@ export default function StoreApp() {
 
   useEffect(() => {
     const [, , slug, , id] = location.pathname.split("/");
+    // الروابط القديمة ?p=
+    const old = new URLSearchParams(location.search).get("p");
+    if (!id && old && /^[A-Za-z0-9_-]+$/.test(old)) return location.replace("/s/" + slug + "/p/" + old);
     fetch("/api/store?" + new URLSearchParams({ slug: slug || "", ...(id && { id }) }))
       .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
       .then(({ data }) => {
