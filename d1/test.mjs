@@ -2,7 +2,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { commit, count, get, list, ADMIN, TRASH_MS } from "../lib/db/core.mjs";
+import { cleanup, commit, count, get, list, sold, ADMIN, CART_MS, TRASH_MS } from "../lib/db/core.mjs";
 
 const raw = new DatabaseSync(":memory:");
 raw.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
@@ -87,4 +87,53 @@ await ok(commit(db, A, [set("stores/a/products/p1", product), del("stores/a/tras
 assert.equal((await list(db, A, "stores/a/trash")).length, 0);
 await ok(commit(db, A, [entry("products")], Date.now() - TRASH_MS - 1000));
 assert.equal((await list(db, A, "stores/a/trash")).length, 0);
+// دمج الحقول: جهازان لا يمسح أحدهما الآخر
+const merge = (path, data) => ({ type: "merge", path, data });
+const rates = "stores/a/config/rates";
+await ok(commit(db, A, [set(rates, { home: { 16: 500, 31: 700 }, desk: {} })]));
+await ok(commit(db, A, [merge(rates, { home: { 31: 600 } })]));
+await ok(commit(db, A, [merge(rates, { home: { 16: 550 }, desk: { 16: 300 } })]));
+assert.deepEqual(await get(db, A, rates), { home: { 16: 550, 31: 600 }, desk: { 16: 300 } });
+await ok(commit(db, A, [merge(rates, { home: { 31: { __del: true } } })]));
+assert.deepEqual((await get(db, A, rates)).home, { 16: 550 });
+await no(commit(db, B, [merge(rates, { home: { 16: 1 } })]));
+// قسيمة بنفس الكود لا تُمسح
+const create = (path, data) => ({ type: "create", path, data });
+await ok(commit(db, A, [create("stores/a/coupons/ABC", { percent: 10, active: true })]));
+await assert.rejects(commit(db, A, [create("stores/a/coupons/ABC", { percent: 50, active: true })]), { code: "already-exists" });
+
+// السعر القديم مقبول 10 دقائق فقط
+await ok(commit(db, A, [set("stores/a/products/q", product)]));
+const oldOrder = (phone, extra) => [set(`orderLocks/a_${phone}`, { at: ts }), set(`stores/a/orders/n${phone}`, {
+  productId: "q", productName: "p", qty: 1, unitPrice: 1000, fee: 550, total: 1550, type: "home", wilaya: 16,
+  commune: "c", name: "n", phone, status: "new", createdAt: ts, ...extra,
+})];
+const t0 = Date.now();
+await ok(commit(db, A, [merge("stores/a/products/q", { price: 2000 }), merge(rates, { home: { 16: 900 } })], t0));
+await no(get(db, null, "stores/a/history/q"));
+await ok(commit(db, null, oldOrder("0660000001"), t0 + 60000));
+await ok(commit(db, null, oldOrder("0660000002", { unitPrice: 2000, fee: 900, total: 2900 }), t0 + 60000));
+await no(commit(db, null, oldOrder("0660000003", { unitPrice: 500, total: 1050 }), t0 + 60000));
+await no(commit(db, null, oldOrder("0660000004"), t0 + 11 * 60000));
+
+// فشل الحفظ لا يُبقي الهاتف محجوزاً
+const batch = db.batch;
+db.batch = async () => { throw new Error("down"); };
+await no(commit(db, null, oldOrder("0660000005", { unitPrice: 2000, fee: 900, total: 2900 }), t0));
+db.batch = batch;
+await ok(commit(db, null, oldOrder("0660000005", { unitPrice: 2000, fee: 900, total: 2900 }), t0));
+
+// المخزون
+await ok(commit(db, A, [up("stores/a/orders/n0660000001", { status: "confirmed" })]));
+assert.equal((await sold(db, A, "stores/a/orders")).find((r) => r.id === "q").qty, 1);
+await no(sold(db, B, "stores/a/orders"));
+await no(sold(db, null, "stores/a/orders"));
+
+// التنظيف
+const n = (like) => raw.prepare("SELECT count(*) AS n FROM docs WHERE col LIKE ?").get(like).n;
+const orders = n("stores/a/orders");
+await cleanup(db, Date.now() + CART_MS + TRASH_MS);
+assert.equal(n("orderLocks") + n("stores/%/history") + n("stores/%/carts") + n("stores/%/trash"), 0);
+assert.equal(n("stores/a/orders"), orders);
+
 console.log("كل اختبارات الصلاحيات نجحت ✅");

@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { doc, setDoc } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, doc, mergeDoc } from "../lib/data";
 import { couriers, isLinked, top } from "../lib/couriers.mjs";
 import { callShip, loadCouriers } from "../lib/shipOrder";
 import Skeleton from "./Skeleton";
+import { diff } from "../lib/diff";
+import { useReturn } from "../lib/useReturn";
 
 const colorOf = (name) => top.find(([n, , family]) => n === name || family?.includes(name))?.[1];
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -27,9 +28,9 @@ export default function Couriers({ uid }) {
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    loadCouriers(uid).then(setKeys).catch((e) => setMessage("تعذر التحميل: " + e.code));
-  }, [uid]);
+  const reload = () => loadCouriers(uid).then(setKeys).catch((e) => setMessage("تعذر التحميل: " + e.code));
+  useEffect(() => { reload(); }, [uid]);
+  useReturn(reload);
 
   if (!keys) return message ? <p className="text-center">{message}</p> : <Skeleton />;
 
@@ -38,7 +39,8 @@ export default function Couriers({ uid }) {
 
   async function store(next, done) {
     try {
-      await setDoc(doc(db, "stores", uid, "private", "couriers"), next);
+      const patch = diff(keys, next);
+      if (Object.keys(patch).length) await mergeDoc(doc(db, "stores", uid, "private", "couriers"), patch);
       setKeys(next);
       setMessage(done);
       return true;

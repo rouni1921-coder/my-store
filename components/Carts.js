@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, getDocs, limit, orderBy, query } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, getDocs, limit, orderBy, query } from "../lib/data";
 import { moveToTrash } from "../lib/trash";
 import { readCache, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";

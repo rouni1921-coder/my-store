@@ -1,22 +1,23 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, doc, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "../lib/data";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";
 import { loadCouriers, shipOrder } from "../lib/shipOrder";
 import { moveToTrash } from "../lib/trash";
 import { packOrder, readCache, unpackOrder, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";
+import { useReturn } from "../lib/useReturn";
 import { getLang } from "../lib/i18n";
 
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", delivered: "مسلّمة", returned: "مرتجعة (روتور)", cancelled: "ملغى" };
+const at = (o) => o.createdAt?.toMillis?.() || 0;
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
 
 export default function Orders({ uid, store, search }) {
   const cacheKey = uid + ":orders";
   const [list, setList] = useState(() => (search ? null : readCache(cacheKey)?.map(unpackOrder) || null));
-  const [size, setSize] = useState(20);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState("");
   const [keys, setKeys] = useState({});
   const [notes, setNotes] = useState({});
@@ -25,27 +26,36 @@ export default function Orders({ uid, store, search }) {
 
   // تعديلاتك الأحدث من التحميل الجاري لا يمسحها رده القديم (t = Infinity ما دام الحفظ جارياً)
   const edits = useRef({});
+  const loaded = useRef(false);
   const mark = (id, patch, t = Infinity) => { edits.current[id] = { patch: { ...edits.current[id]?.patch, ...patch }, t }; };
 
-  async function load() {
+  // after = آخر طلبية ظاهرة: "المزيد" يقرأ الـ20 التالية فقط
+  async function load(after) {
     const started = Date.now();
     try {
       const orders = collection(db, "stores", uid, "orders");
       // رقم الهاتف الكامل يبحث في كل الطلبات، والاسم يبحث في المعروضة
       const byPhone = /^0[5-7][0-9]{8}$/.test(search || "");
-      const q = byPhone ? query(orders, where("phone", "==", search)) : query(orders, orderBy("createdAt", "desc"), limit(search ? 200 : size));
+      const q = byPhone ? query(orders, where("phone", "==", search))
+        : query(orders, orderBy("createdAt", "desc"), ...(after ? [startAfter(at(after))] : []), limit(search ? 200 : 20));
       const snap = await getDocs(q);
       const rows = snap.docs.map((d) => {
         const e = edits.current[d.id];
         return { id: d.id, ...d.data(), ...(e && e.t >= started && e.patch) };
       }).filter((o) => !o.removed);
-      setList(rows);
+      const full = !search && snap.docs.length === 20;
+      // التحديث يجدد الأحدث ويُبقي ما فتحته بزر المزيد
+      const older = loaded.current && !after && full && rows.length ? (list || []).filter((o) => at(o) < at(rows.at(-1))) : [];
+      setList((l) => (after ? [...l, ...rows] : [...rows, ...older]));
+      if (after || !older.length) setMore(full);
+      loaded.current = true;
       setError("");
     } catch (e) {
       setError("تعذر التحميل: " + e.code);
     }
   }
-  useEffect(() => { load(); }, [uid, size]);
+  useEffect(() => { load(); }, [uid]);
+  useReturn(() => { load(); loadCouriers(uid).then(setKeys).catch(() => {}); });
   // آخر 20 طلبية تبقى محفوظة لتظهر فوراً في المرة القادمة
   useEffect(() => { if (!search && list) writeCache(cacheKey, list.slice(0, 20).map(packOrder)); }, [list]);
 
@@ -70,7 +80,7 @@ export default function Orders({ uid, store, search }) {
     const note = (text) => setNotes((n) => ({ ...n, [id]: text }));
     note("جارٍ الإرسال إلى " + auto.courier + "...");
     try {
-      const { patch, message } = await shipOrder({ uid, store, order: { ...order, status }, courier: auto.courier, ask: false });
+      const { patch, message } = await shipOrder({ uid, store, order: { ...order, status }, courier: auto.courier, ask: false, keys });
       if (patch) { mark(id, patch, Date.now()); patchOrder(id, patch); }
       note(message || "");
     } catch (e) {
@@ -98,7 +108,7 @@ export default function Orders({ uid, store, search }) {
   return (
     <div className="space-y-3">
       {error && <p className="text-red-600">{error}</p>}
-      <button className="btn2 w-full" onClick={load}>تحديث القائمة</button>
+      <button className="btn2 w-full" onClick={() => load()}>تحديث القائمة</button>
       {search && <p className="text-sm text-slate-600">نتائج البحث عن: {search}</p>}
       {shown.length === 0 && <p className="text-center text-slate-500">{search ? "لا توجد نتيجة." : "لا توجد طلبات بعد."}</p>}
       {shown.map((o) => (
@@ -123,7 +133,7 @@ export default function Orders({ uid, store, search }) {
           </div>
         </div>
       ))}
-      {!search && list.length === size && <button className="btn2 w-full" onClick={() => setSize(size + 20)}>المزيد</button>}
+      {more && <button className="btn2 w-full" onClick={() => load(list.at(-1))}>المزيد</button>}
     </div>
   );
 }

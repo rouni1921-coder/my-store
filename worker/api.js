@@ -2,8 +2,12 @@
 import { handleDb } from "../lib/db/handler.mjs";
 import { storePage } from "../lib/db/store.mjs";
 import { handleShip } from "../lib/ship.mjs";
+import { cleanup } from "../lib/db/core.mjs";
 
 export default {
+  async scheduled(event, env) {
+    await cleanup(env.DB);
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;

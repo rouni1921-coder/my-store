@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, getDocs } from "../lib/data";
 import { restoreFromTrash, TRASH_MS } from "../lib/trash";
 
 const kinds = { products: "منتج", orders: "طلبية", coupons: "قسيمة", pages: "صفحة هبوط", carts: "سلة متروكة" };

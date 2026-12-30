@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "../lib/data";
 import { wilayas } from "../lib/wilayas";
 import { loadCommunes } from "../lib/communes";
 import { startPixel, startTikTok, track } from "../lib/pixel";
@@ -10,6 +9,7 @@ import VideoPlayer from "./VideoPlayer";
 
 export default function OrderForm({ data, product, extra, page, color, back }) {
   const sending = useRef(false);
+  const saved = useRef("");
   const [addExtra, setAddExtra] = useState(false);
   const digital = product.type === "digital";
   const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", type: "home", qty: 1, website: "" });
@@ -53,6 +53,9 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
   function saveCart() {
     const phone = form.phone.trim();
     if (!/^0[5-7][0-9]{8}$/.test(phone)) return;
+    const key = phone + form.name.trim();
+    if (saved.current === key) return;
+    saved.current = key;
     setDoc(doc(db, "stores", data.uid, "carts", phone), {
       name: form.name.trim().slice(0, 60), phone, productId: product.id, productName: product.name, updatedAt: serverTimestamp(),
     }).catch(() => {});
@@ -83,8 +86,9 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
       await batch.commit();
       track("Purchase", { value: total, currency: "DZD" });
       setDone(true);
-    } catch {
-      setError("تعذر إرسال الطلب. إن طلبت قبل قليل فانتظر 10 دقائق، أو حدّث الصفحة.");
+    } catch (err) {
+      setError(err.code === "too-many" ? "محاولات كثيرة، انتظر 10 دقائق ثم أعد المحاولة."
+        : "تعذر إرسال الطلب. إن طلبت قبل قليل فانتظر 10 دقائق، أو حدّث الصفحة.");
       sending.current = false;
       setBusy(false);
     }

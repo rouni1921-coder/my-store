@@ -7,10 +7,14 @@ export default function PWA() {
   const [install, setInstall] = useState(null);
 
   useEffect(() => {
+    // صفحات الزبائن بلا رسائل تحديث أو تثبيت
+    if (location.pathname === "/store" || location.pathname.startsWith("/s/")) return;
+    let checked = 0;
     navigator.serviceWorker?.register("/sw.js").catch(() => {});
     const onInstall = (e) => { e.preventDefault(); window.installEvent = e; setInstall(e); };
     async function check() {
-      if (VERSION === "dev" || document.hidden) return;
+      if (VERSION === "dev" || document.hidden || Date.now() - checked < 30 * 60 * 1000) return;
+      checked = Date.now();
       try {
         const res = await fetch("/version.json?t=" + Date.now(), { cache: "no-store" });
         const { v } = await res.json();
@@ -18,11 +22,9 @@ export default function PWA() {
       } catch {}
     }
     check();
-    const timer = setInterval(check, 60000);
     document.addEventListener("visibilitychange", check);
     window.addEventListener("beforeinstallprompt", onInstall);
     return () => {
-      clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
       window.removeEventListener("beforeinstallprompt", onInstall);
     };

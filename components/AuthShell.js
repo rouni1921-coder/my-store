@@ -27,7 +27,7 @@ export default function AuthShell({ children, footer, extra }) {
     <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-4" style={{ background: "#e9f1ef" }}>
       <div className="w-full max-w-sm"><LangSwitch /></div>
       <div className="w-full max-w-sm rounded-[28px] bg-white shadow-sm px-8 py-10">
-        <img src="/icon-512.png" alt="" className="mx-auto h-24 w-24 rounded-3xl" />
+        <img src="/icon-192.png" alt="" className="mx-auto h-24 w-24 rounded-3xl" />
         <p className="mt-3 mb-8 text-center text-3xl font-black italic text-brand-900" dir="ltr">homez ezy life</p>
         {children}
       </div>

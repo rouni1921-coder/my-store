@@ -1,11 +1,11 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDoc, getDocs } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, doc, getDoc, getDocs } from "../lib/data";
 import { ordersSince } from "../lib/loadOrders";
 import { periodStart, report, STATUS } from "../lib/report";
 import { readCache, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";
+import { useReturn } from "../lib/useReturn";
 
 const dz = (n) => Math.round(n).toLocaleString("fr-DZ") + " دج";
 const periods = [[1, "اليوم"], [7, "7 أيام"], [30, "الشهر"]];
@@ -97,17 +97,22 @@ export default function Reports({ uid, go }) {
   const [data, setData] = useState(() => readCache(uid + ":reports"));
   const [error, setError] = useState("");
 
-  useEffect(() => {
+  function load(force) {
+    const cached = readCache(uid + ":reports");
+    if (!force && cached && Date.now() - cached.at < 180000) return;
     Promise.all([
       ordersSince(uid, periodStart(30)),
       getDocs(collection(db, "stores", uid, "products")),
       getDoc(doc(db, "stores", uid, "private", "finance")),
     ]).then(([o, p, f]) => {
-      const next = { ...o, products: p.docs.map((d) => ({ id: d.id, ...d.data() })), finance: f.data() || {} };
+      const next = { ...o, at: Date.now(), products: p.docs.map((d) => ({ id: d.id, ...d.data() })), finance: f.data() || {} };
       writeCache(uid + ":reports", next, false);
       setData(next);
+      setError("");
     }).catch((e) => setError("تعذر التحميل: " + e.code));
-  }, [uid]);
+  }
+  useEffect(() => { load(); }, [uid]);
+  useReturn(() => load());
 
   if (!data) return error ? <p className="text-red-600">{error}</p> : <Skeleton rows={4} />;
   const r = report(data.orders, data.products, data.finance, days);
@@ -122,6 +127,7 @@ export default function Reports({ uid, go }) {
           <button key={d} className={`btn2 flex-1 ${days === d ? "selected" : ""}`} aria-pressed={days === d} onClick={() => setDays(d)}>{label}</button>
         ))}
       </div>
+      <button className="btn2 w-full" onClick={() => load(true)}>تحديث</button>
       {!data.complete && <p className="rounded-xl bg-amber-100 p-3 text-sm">الطلبيات كثيرة: الحساب من آخر 5000 طلبية فقط.</p>}
       <div className="card" style={{ background: r.net < 0 ? "#fef2f2" : "#ecfdf5" }}>
         <p className="text-sm">{r.net < 0 ? "الخسارة الصافية" : "الربح الصافي"}</p>

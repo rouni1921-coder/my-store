@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, query, where, writeBatch } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, doc, getDocs, query, where, writeBatch } from "../lib/data";
 import { useDoc } from "../lib/useDoc";
 
 const fields = [["holder", "اسم صاحب الحساب"], ["ccp", "رقم CCP"], ["rip", "RIP (BaridiMob)"], ["monthly", "سعر الاشتراك الشهري دج"], ["quarterly", "سعر اشتراك 3 أشهر دج"], ["yearly", "سعر الاشتراك السنوي دج"], ["telegram", "معرف تيليغرام للدعم (بدون @)"]];

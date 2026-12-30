@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
-import { doc, updateDoc } from "../lib/data";
+import { db, doc, updateDoc } from "../lib/data";
 import { sendPasswordResetEmail } from "firebase/auth";
-import { auth, db } from "../lib/firebase";
+import { auth } from "../lib/firebase";
 import Icon from "./Icon";
+import { diff } from "../lib/diff";
 import { wilayas } from "../lib/wilayas";
 import { useDoc } from "../lib/useDoc";
 import Delivery from "./Delivery";
@@ -17,7 +18,8 @@ function Info({ uid, store, setStore }) {
     e.preventDefault();
     const data = { name: form.name.trim(), phone: form.phone.trim(), wilaya: Number(form.wilaya) };
     try {
-      await updateDoc(doc(db, "stores", uid), data);
+      const patch = diff({ name: store.name, phone: store.phone, wilaya: store.wilaya }, data);
+      if (Object.keys(patch).length) await updateDoc(doc(db, "stores", uid), patch);
       setStore({ ...store, ...data });
       setMessage("تم الحفظ ✅");
     } catch (err) {

@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useState } from "react";
-import { addDoc, collection, doc, documentId, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "../lib/data";
-import { db } from "../lib/firebase";
+import { useEffect, useRef, useState } from "react";
+import { db, addDoc, collection, doc, documentId, getDocs, limit, orderBy, query, startAfter, mergeDoc, where } from "../lib/data";
 import { cdn, uploadImage } from "../lib/image";
 import { moveToTrash } from "../lib/trash";
+import { diff } from "../lib/diff";
 import { readCache, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";
 
@@ -14,6 +14,7 @@ export default function Products({ uid }) {
   const [list, setList] = useState(() => readCache(cacheKey));
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState(null);
+  const original = useRef({});
   const [error, setError] = useState("");
   const col = () => collection(db, "stores", uid, "products");
   const [more, setMore] = useState(() => readCache(cacheKey)?.length === 20);
@@ -51,7 +52,11 @@ export default function Products({ uid }) {
     };
     if (data.sale >= data.price) return setError("سعر التخفيض يجب أن يكون أقل من السعر");
     try {
-      if (editing) await updateDoc(doc(db, "stores", uid, "products", editing), data);
+      if (editing) {
+        // نقارن بما كان في النموذج عند فتحه، فلا نمسح تعديلاً من جهاز آخر
+        const patch = diff(original.current, data);
+        if (Object.keys(patch).length) await mergeDoc(doc(db, "stores", uid, "products", editing), patch);
+      }
       else await addDoc(col(), data);
       reset();
       load();
@@ -134,7 +139,7 @@ export default function Products({ uid }) {
             <p data-raw className="truncate font-bold">{p.name}</p>
             <p className="text-violet-700">{p.sale || p.price} دج</p>
           </div>
-          <button className="btn2" onClick={() => { setForm({ ...empty, ...p }); setEditing(p.id); scrollTo(0, 0); }}>تعديل</button>
+          <button className="btn2" onClick={() => { const { id, ...fields } = p; original.current = fields; setForm({ ...empty, ...p }); setEditing(p.id); scrollTo(0, 0); }}>تعديل</button>
           <button className="btn2 text-red-600" onClick={() => remove(p.id)}>حذف</button>
         </div>
       ))}

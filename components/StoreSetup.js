@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
-import { doc, getDoc, writeBatch, serverTimestamp } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, doc, getDoc, writeBatch, serverTimestamp } from "../lib/data";
 import { wilayas } from "../lib/wilayas";
 
 export default function StoreSetup({ user, store, onDone }) {

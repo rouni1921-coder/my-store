@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "../lib/data";
 import { cdn } from "../lib/image";
 import { startPixel, startTikTok } from "../lib/pixel";
 

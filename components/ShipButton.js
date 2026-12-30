@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { deleteField, doc, updateDoc } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, deleteField, doc, updateDoc } from "../lib/data";
 import { couriers, isLinked } from "../lib/couriers.mjs";
 import { loadCouriers, shipOrder } from "../lib/shipOrder";
 
@@ -43,7 +42,7 @@ export default function ShipButton({ uid, store, order, keys, note, onChange }) 
     setBusy(true);
     setMessage("");
     try {
-      const { patch, message } = await shipOrder({ uid, store, order, courier });
+      const { patch, message } = await shipOrder({ uid, store, order, courier, keys });
       if (patch) onChange(patch);
       if (message) setMessage(message);
     } catch (e) {

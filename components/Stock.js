@@ -1,43 +1,30 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDoc, getDocs, setDoc } from "../lib/data";
-import { db } from "../lib/firebase";
-import { ordersSince } from "../lib/loadOrders";
+import { db, collection, getDocs, soldItems } from "../lib/data";
+import { useSynced } from "../lib/useSynced";
+import { useReturn } from "../lib/useReturn";
 import Skeleton from "./Skeleton";
 
 // أسعار الشراء والكميات محفوظة في وثيقة خاصة: الزبون لا يراها
 export default function Stock({ uid }) {
   const [data, setData] = useState(null);
-  const [form, setForm] = useState({ items: {} });
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const { data: form, setData: setForm, save, message, setMessage } = useSynced(`stores/${uid}/private/finance`, { items: {} });
 
-  useEffect(() => {
-    Promise.all([
-      getDocs(collection(db, "stores", uid, "products")),
-      getDoc(doc(db, "stores", uid, "private", "finance")),
-      ordersSince(uid, 0),
-    ]).then(([p, f, o]) => {
-      setForm({ items: {}, ...f.data() });
-      setData({ products: p.docs.map((d) => ({ id: d.id, ...d.data() })), orders: o.orders });
-    }).catch((e) => setMessage("تعذر التحميل: " + e.code));
-  }, [uid]);
+  function load() {
+    Promise.all([getDocs(collection(db, "stores", uid, "products")), soldItems(uid)])
+      .then(([p, sold]) => setData({ products: p.docs.map((d) => ({ id: d.id, ...d.data() })), sold }))
+      .catch((e) => setError("تعذر التحميل: " + e.code));
+  }
+  useEffect(() => { load(); }, [uid]);
+  useReturn(load);
 
-  if (!data) return message ? <p className="text-center">{message}</p> : <Skeleton />;
+  if (!data || !form) return error || message ? <p className="text-center">{error || message}</p> : <Skeleton />;
 
-  const out = (p) => data.orders.filter((o) => ["confirmed", "shipping", "delivered"].includes(o.status))
-    .reduce((n, o) => n + (o.productId === p.id ? o.qty : 0) + (o.bumpName === p.name ? 1 : 0), 0);
+  const out = (p) => data.sold.reduce((n, r) => n + (r.id === p.id ? r.qty : 0) + (r.bump === p.name ? r.n : 0), 0);
   const number = (v) => (v === "" ? undefined : Math.max(0, Math.round(Number(v))));
   const setItem = (id, field, v) => { setForm({ ...form, items: { ...form.items, [id]: { ...form.items[id], [field]: number(v) } } }); setMessage(""); };
   const setField = (field, v) => { setForm({ ...form, [field]: number(v) }); setMessage(""); };
-  async function save(e) {
-    e.preventDefault();
-    try {
-      await setDoc(doc(db, "stores", uid, "private", "finance"), JSON.parse(JSON.stringify(form)));
-      setMessage("تم الحفظ ✅");
-    } catch (err) {
-      setMessage("تعذر الحفظ: " + err.code);
-    }
-  }
   const input = (label, value, onChange) => (
     <label className="block flex-1 text-sm">{label}
       <input className="input mt-1" type="number" min="0" inputMode="numeric" value={value ?? ""} onChange={(e) => onChange(e.target.value)} />

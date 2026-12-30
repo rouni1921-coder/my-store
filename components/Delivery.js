@@ -1,20 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
-import { doc, getDoc, setDoc } from "../lib/data";
-import { db } from "../lib/firebase";
+import { useState } from "react";
+import { useSynced } from "../lib/useSynced";
 import { wilayas } from "../lib/wilayas";
 
 export default function Delivery({ uid }) {
-  const [rates, setRates] = useState(null);
   const [all, setAll] = useState({ home: "", desk: "" });
-  const [message, setMessage] = useState("");
-  const ref = () => doc(db, "stores", uid, "config", "rates");
-
-  useEffect(() => {
-    getDoc(ref())
-      .then((s) => setRates({ home: {}, desk: {}, ...s.data() }))
-      .catch((e) => setMessage("تعذر التحميل: " + e.code));
-  }, [uid]);
+  const { data: rates, setData: setRates, save, message, setMessage } = useSynced(`stores/${uid}/config/rates`, { home: {}, desk: {} });
 
   if (!rates) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
 
@@ -32,15 +23,6 @@ export default function Delivery({ uid }) {
       if (all[type] !== "") wilayas.forEach((w) => (next[type][w.code] = Math.max(0, Math.round(Number(all[type])))));
     setRates(next);
     setMessage("اضغط حفظ لتثبيت الأسعار");
-  }
-
-  async function save() {
-    try {
-      await setDoc(ref(), rates);
-      setMessage("تم الحفظ ✅");
-    } catch (e) {
-      setMessage("تعذر الحفظ: " + e.code);
-    }
   }
 
   return (

@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, doc, getDocs, setDoc } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, doc, getDocs, createDoc } from "../lib/data";
 import { moveToTrash } from "../lib/trash";
 
 export default function Coupons({ uid }) {
@@ -19,12 +18,12 @@ export default function Coupons({ uid }) {
     e.preventDefault();
     setError("");
     try {
-      await setDoc(doc(db, "stores", uid, "coupons", code), { percent: Number(percent), active: true });
+      await createDoc(doc(db, "stores", uid, "coupons", code), { percent: Number(percent), active: true });
       setCode("");
       setPercent("");
       load();
     } catch (err) {
-      setError("تعذر الحفظ: " + err.code);
+      setError(err.code === "already-exists" ? "هذا الكود موجود، احذفه أولاً أو اختر غيره" : "تعذر الحفظ: " + err.code);
     }
   }
 

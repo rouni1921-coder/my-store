@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, where } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, where } from "../lib/data";
 
 const statuses = { pending: "قيد المراجعة", approved: "مقبول", rejected: "مرفوض" };
 

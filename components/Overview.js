@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { collection, getCountFromServer, query, where } from "../lib/data";
-import { db } from "../lib/firebase";
+import { db, collection, getCountFromServer, query, where } from "../lib/data";
 import { readCache, writeCache } from "../lib/cache";
 
 export default function Overview({ uid, store }) {
