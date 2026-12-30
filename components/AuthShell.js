@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
+import LangSwitch from "./LangSwitch";
 
-export const field = "w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-3 text-sm outline-none focus:border-brand-700";
-export const submitButton = "w-full rounded-lg bg-brand-700 p-3 font-bold text-white disabled:opacity-50";
+export const field = "w-full rounded-full border border-slate-200 bg-slate-50 px-5 py-3 text-sm outline-none focus:border-brand-700";
+export const submitButton = "w-full rounded-full bg-brand-700 p-3 font-bold text-white disabled:opacity-50";
 
 export function PasswordInput({ value, onChange, minLength, autoComplete }) {
   const [show, setShow] = useState(false);
@@ -23,13 +24,14 @@ export function PasswordInput({ value, onChange, minLength, autoComplete }) {
 
 export default function AuthShell({ children, footer, extra }) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white px-8 py-10">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-3 p-4" style={{ background: "#e9f1ef" }}>
+      <div className="w-full max-w-sm"><LangSwitch /></div>
+      <div className="w-full max-w-sm rounded-[28px] bg-white shadow-sm px-8 py-10">
         <img src="/icon-512.png" alt="" className="mx-auto h-24 w-24 rounded-3xl" />
         <p className="mt-3 mb-8 text-center text-3xl font-black italic text-brand-900" dir="ltr">homez ezy life</p>
         {children}
       </div>
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-5 text-center text-sm">{footer}</div>
+      <div className="w-full max-w-sm rounded-[28px] bg-white shadow-sm p-5 text-center text-sm">{footer}</div>
       {extra}
     </main>
   );

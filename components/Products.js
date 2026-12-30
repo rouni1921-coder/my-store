@@ -131,7 +131,7 @@ export default function Products({ uid }) {
         <div key={p.id} className="card flex items-center gap-3">
           {p.image && <img src={cdn(p.image, 200)} loading="lazy" alt="" className="h-16 w-16 rounded-lg object-cover" />}
           <div className="min-w-0 flex-1">
-            <p className="truncate font-bold">{p.name}</p>
+            <p data-raw className="truncate font-bold">{p.name}</p>
             <p className="text-violet-700">{p.sale || p.price} دج</p>
           </div>
           <button className="btn2" onClick={() => { setForm({ ...empty, ...p }); setEditing(p.id); scrollTo(0, 0); }}>تعديل</button>

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { readDrawer, saveDrawer } from "../lib/drawer";
+import { barColors, readDrawer, saveDrawer } from "../lib/drawer";
 
-const colors = ["#7c3aed", "#2563eb", "#059669", "#db2777", "#ea580c", "#334155"];
+const colors = ["#0b6b63", "#7c3aed", "#2563eb", "#db2777", "#ea580c", "#334155"];
 
 export default function DrawerSettings() {
   const [prefs, setPrefs] = useState(readDrawer);
@@ -32,10 +32,20 @@ export default function DrawerSettings() {
         <div className="flex gap-3">
           {colors.map((c) => (
             <button key={c} aria-label={"لون " + c} aria-pressed={prefs.color === c} onClick={() => set({ color: c })}
-              className="h-10 w-10 rounded-full" style={{ background: c, outline: prefs.color === c ? "3px solid #2a1650" : "none", outlineOffset: 2 }} />
+              className="h-10 w-10 rounded-full" style={{ background: c, outline: prefs.color === c ? "3px solid #142326" : "none", outlineOffset: 2 }} />
           ))}
         </div>
       </div>
+      <div className="space-y-2">
+        <p className="font-bold">لون الشريط العائم</p>
+        <div className="flex flex-wrap gap-3">
+          {barColors.map(([c, glow]) => (
+            <button key={c} aria-label={"لون " + c} aria-pressed={prefs.barColor === c} onClick={() => set({ barColor: c })}
+              className="h-10 w-10 rounded-full" style={{ background: c, boxShadow: prefs.barColor === c ? "0 0 0 3px #fff, 0 0 14px 5px " + glow : "none" }} />
+          ))}
+        </div>
+      </div>
+      <button className="btn2 w-full" onClick={() => set({ barPos: null })}>إرجاع الشريط إلى مكانه</button>
     </div>
   );
 }

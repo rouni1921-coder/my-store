@@ -9,6 +9,8 @@ import { isAdmin } from "../../lib/admin";
 import { installApp } from "../../lib/install";
 import Icon from "../../components/Icon";
 import Drawer from "../../components/Drawer";
+import NavBar from "../../components/NavBar";
+import LangSwitch from "../../components/LangSwitch";
 import StoreSetup from "../../components/StoreSetup";
 import Overview from "../../components/Overview";
 import Products from "../../components/Products";
@@ -140,19 +142,20 @@ export default function Dashboard() {
             {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : store.name.slice(0, 1)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-center text-lg font-bold">{store.name}</p>
-            <div className="mt-2 flex overflow-hidden rounded-full border-2 border-violet-300">
+            <p data-raw className="truncate text-center text-lg font-bold">{store.name}</p>
+            <div className="mt-2 flex overflow-hidden rounded-full border-2 border-violet-200">
               <a className="flex-1 p-2 text-center text-sm font-bold" href={path} target="_blank">{copied ? "تم النسخ ✅" : "‹ زيارة المتجر"}</a>
-              <button className="bg-violet-300 px-4 text-brand-900" aria-label="مشاركة رابط المتجر" onClick={share}><Icon name="share" className="h-5 w-5" /></button>
+              <button className="bg-violet-200 px-4 text-brand-900" aria-label="مشاركة رابط المتجر" onClick={share}><Icon name="share" className="h-5 w-5" /></button>
             </div>
           </div>
         </div>
+        <div className="mb-3 shrink-0"><LangSwitch /></div>
         <nav className="flex flex-col gap-1">
           {sections.slice(0, MAIN).map(item)}
-          <span className="my-2 border-t border-white/15" />
+          <span className="my-2 border-t border-slate-900/10" />
           {sections.slice(MAIN).map(item)}
         </nav>
-        <button className="mt-4 shrink-0 border-t border-white/15 pt-4 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
+        <button className="mt-4 shrink-0 border-t border-slate-900/10 pt-4 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
       </Drawer>
 
       <header className="glass sticky top-0 z-20 mx-2 flex flex-wrap items-center gap-2 rounded-b-3xl p-3">
@@ -165,10 +168,10 @@ export default function Dashboard() {
         <button className="btn2 text-sm font-bold text-brand-700" onClick={() => { setSearch(""); go("orders"); }}>
           {count ?? "…"} طلبية جديدة
         </button>
-        <div className="relative mr-auto">
+        <div className="relative ms-auto">
           <button className="bubble" aria-label="الحساب" onClick={() => setMenu(!menu)}><Icon name="user" /></button>
           {menu && (
-            <div className="glass absolute left-0 top-14 z-30 w-56 space-y-2 rounded-2xl p-3">
+            <div className="glass absolute end-0 top-14 z-30 w-56 space-y-2 rounded-2xl p-3">
               <p className="truncate text-sm text-slate-600" dir="ltr">{user.email}</p>
               <button className="btn2 w-full" onClick={() => go("settings")}>الإعدادات</button>
               {isAdmin(user) && <Link href="/admin" className="btn2 block">المدير العام</Link>}
@@ -180,12 +183,12 @@ export default function Dashboard() {
       {store.active === false && (
         <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
       )}
-      <main className="mx-auto max-w-5xl p-4 pb-16">
+      <main className="mx-auto max-w-5xl p-4 pb-32">
         {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
         <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
         <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
       </main>
-
+      <NavBar tab={tab} go={go} />
     </div>
   );
 }

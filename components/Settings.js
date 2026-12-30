@@ -122,7 +122,7 @@ export default function Settings(props) {
           <h2 className="mb-2 font-bold text-brand-700">{g}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             {cards.filter((c) => c[1] === g).map((c) => (
-              <button key={c[0]} className="card flex items-start gap-3 text-right hover:border-brand-700" onClick={() => (c[5] ? setSelected(c) : props.go(c[0]))}>
+              <button key={c[0]} className="card flex items-start gap-3 text-start hover:border-brand-700" onClick={() => (c[5] ? setSelected(c) : props.go(c[0]))}>
                 <span className="rounded-xl bg-violet-50 p-3 text-brand-700"><Icon name={c[2]} /></span>
                 <span>
                   <span className="block font-bold text-brand-700">{c[3]}</span>

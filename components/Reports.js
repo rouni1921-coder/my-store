@@ -20,8 +20,8 @@ function Line({ points }) {
       <svg viewBox="0 0 320 100" className="w-full" role="img" aria-label={"منحنى المبيعات، أعلى قيمة " + dz(max)}>
         <path d="M10 90H310M10 52H310M10 15H310" stroke="#e9e3f5" fill="none" />
         <path d={`${path} L10 90 L310 90 Z`} fill="#ede4ff" />
-        <path d={path} fill="none" stroke="#7c3aed" strokeWidth="3" strokeLinejoin="round" />
-        {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill="#7c3aed" />)}
+        <path d={path} fill="none" stroke="#0f766c" strokeWidth="3" strokeLinejoin="round" />
+        {xy.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill="#0f766c" />)}
       </svg>
       <div className="flex justify-between text-xs text-slate-500"><span>{label(points[0])}</span><span>أعلى: {dz(max)}</span><span>{label(points.at(-1))}</span></div>
     </>
@@ -40,7 +40,7 @@ function Donut({ status, total }) {
           offset += part;
           return part ? el : null;
         })}
-        <text x="21" y="23.5" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#2a1650">{total}</text>
+        <text x="21" y="23.5" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#142326">{total}</text>
       </svg>
       <ul className="min-w-0 flex-1 space-y-1 text-sm">
         {STATUS.map(([k, label, color]) => (
@@ -66,12 +66,12 @@ function Bars({ hours }) {
         {hours.map((n, i) => (
           <div key={i} className="flex h-full flex-1 flex-col justify-end text-center text-xs">
             <span>{n || ""}</span>
-            <div className="rounded-lg" style={{ height: `${(n / max) * 85}%`, minHeight: 3, background: n === max ? "#7c3aed" : "#c4b5fd" }} />
+            <div className="rounded-lg" style={{ height: `${(n / max) * 85}%`, minHeight: 3, background: n === max ? "#0f766c" : "#9ed5cd" }} />
           </div>
         ))}
       </div>
       <div className="flex gap-2 text-center text-xs text-slate-500" dir="ltr">{[...names].reverse().map((n) => <span key={n} className="flex-1">{n}</span>)}</div>
-      <p className="mt-2 flex gap-4 text-xs"><span><b style={{ color: "#7c3aed" }}>●</b> وقت الذروة</span><span><b style={{ color: "#c4b5fd" }}>●</b> باقي الأوقات</span></p>
+      <p className="mt-2 flex gap-4 text-xs"><span><b style={{ color: "#0f766c" }}>●</b> وقت الذروة</span><span><b style={{ color: "#9ed5cd" }}>●</b> باقي الأوقات</span></p>
     </>
   );
 }
@@ -129,7 +129,7 @@ export default function Reports({ uid, go }) {
         <p className="text-xs text-slate-500">من الطلبيات المسلّمة، بعد سعر الشراء وخسائر الروتور والإعلانات.</p>
       </div>
       {r.missing > 0 && (
-        <button className="w-full rounded-xl bg-amber-100 p-3 text-right text-sm" onClick={() => go("stock")}>
+        <button className="w-full rounded-xl bg-amber-100 p-3 text-start text-sm" onClick={() => go("stock")}>
           {r.missing} طلبية مسلّمة بلا سعر شراء ولم تدخل في الربح. أضف الأسعار من إدارة المخزون ←
         </button>
       )}
@@ -144,7 +144,7 @@ export default function Reports({ uid, go }) {
       <div className="card space-y-2"><p className="font-bold">منحنى المبيعات (مؤكدة ومسلّمة)</p><Line points={r.trend} /></div>
       <div className="card space-y-2"><p className="font-bold">حالة الطلبيات</p><Donut status={r.status} total={r.total} /></div>
       <div className="card space-y-2"><p className="font-bold">أوقات كثرة الطلبيات</p><Bars hours={r.hours} /></div>
-      <Top title="الأكثر مبيعاً" rows={r.best} field="sold" format={(n) => n + " قطعة"} color="#7c3aed" />
+      <Top title="الأكثر مبيعاً" rows={r.best} field="sold" format={(n) => n + " قطعة"} color="#0f766c" />
       <Top title="الأكثر ربحاً" rows={r.profitable} field="profit" format={dz} color="#059669" />
       <Top title="الأكثر إرجاعاً (روتور)" rows={r.mostReturned} field="returned" format={(n) => n + " قطعة"} color="#dc2626" />
     </div>

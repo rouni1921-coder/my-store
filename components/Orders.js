@@ -8,6 +8,7 @@ import { loadCouriers, shipOrder } from "../lib/shipOrder";
 import { moveToTrash } from "../lib/trash";
 import { packOrder, readCache, unpackOrder, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";
+import { getLang } from "../lib/i18n";
 
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", delivered: "مسلّمة", returned: "مرتجعة (روتور)", cancelled: "ملغى" };
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
@@ -103,13 +104,13 @@ export default function Orders({ uid, store, search }) {
       {shown.map((o) => (
         <div key={o.id} className="card space-y-2">
           <div className="flex justify-between gap-2">
-            <p className="font-bold">{o.name}</p>
+            <p data-raw className="font-bold">{o.name}</p>
             <p className="font-bold text-violet-700">{o.total} دج</p>
           </div>
           <p className="text-sm">{o.productName} × {o.qty}{o.bumpName ? ` + ${o.bumpName}` : ""}</p>
           <p className="text-sm text-slate-600">
             {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}
-            {" · "}{o.createdAt?.toDate().toLocaleString("ar-DZ")}
+            {" · "}{o.createdAt?.toDate().toLocaleString({ en: "en-GB", fr: "fr-DZ" }[getLang()] || "ar-DZ")}
           </p>
           <ShipButton uid={uid} store={store} order={o} keys={keys} note={notes[o.id]}
             onChange={(patch) => { mark(o.id, patch, Date.now()); patchOrder(o.id, patch); }} />

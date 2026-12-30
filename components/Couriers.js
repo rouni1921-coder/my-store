@@ -100,7 +100,7 @@ export default function Couriers({ uid }) {
       {top.map(([n, , fam]) => {
         const count = (fam || [n]).filter((c) => linked.includes(c)).length;
         return (
-          <button key={n} className="card flex w-full items-center gap-3 text-right" onClick={() => open(n, fam)}>
+          <button key={n} className="card flex w-full items-center gap-3 text-start" onClick={() => open(n, fam)}>
             <Logo name={n} />
             <span className="min-w-0 flex-1">
               <span className="block font-bold" dir="ltr" style={{ textAlign: "right" }}>{n}</span>
@@ -123,7 +123,7 @@ export default function Couriers({ uid }) {
             </div>
 
             {!name && family.map((c) => (
-              <button key={c} className="card flex w-full items-center gap-3 text-right" onClick={() => choose(c)}>
+              <button key={c} className="card flex w-full items-center gap-3 text-start" onClick={() => choose(c)}>
                 <Logo name={c} />
                 <span className="flex-1 font-bold">{c === "Ecotrack" ? "شركة Ecotrack أخرى" : c}</span>
                 {linked.includes(c) && <span>✅</span>}
