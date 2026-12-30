@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { db, addDoc, collection, doc, documentId, getDocs, limit, orderBy, query, startAfter, mergeDoc, where } from "../lib/data";
+import { db, addDoc, collection, doc, documentId, getDocs, limit, orderBy, query, startAfter, mergeDoc, serverTimestamp, setDoc, where } from "../lib/data";
 import { cdn, uploadImage } from "../lib/image";
 import { moveToTrash } from "../lib/trash";
 import { diff } from "../lib/diff";
@@ -73,6 +73,9 @@ export default function Products({ uid }) {
     setError("");
     try {
       const image = await uploadImage(file);
+      // نسجل الرفع: إذا لم تُحفظ الصورة في منتج تُمسح بعد يوم
+      const key = image.split("/").pop().split(".")[0];
+      setDoc(doc(db, "stores", uid, "uploads", key), { url: image, at: serverTimestamp() }).catch(() => {});
       setForm((f) => ({ ...f, image }));
     } catch (err) {
       setError("تعذر رفع الصورة: " + err.message);

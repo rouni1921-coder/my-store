@@ -3,10 +3,13 @@ import { handleDb } from "../lib/db/handler.mjs";
 import { storePage } from "../lib/db/store.mjs";
 import { handleShip } from "../lib/ship.mjs";
 import { cleanup } from "../lib/db/core.mjs";
+import { removeImages } from "../lib/db/images.mjs";
 
 export default {
   async scheduled(event, env) {
-    await cleanup(env.DB);
+    // التنظيف مرة في اليوم، والصور كل ساعة (20 في كل مرة)
+    if (event.cron === "17 3 * * *") await cleanup(env.DB);
+    else await removeImages(env);
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);

@@ -137,3 +137,31 @@ assert.equal(n("orderLocks") + n("stores/%/history") + n("stores/%/carts") + n("
 assert.equal(n("stores/a/orders"), orders);
 
 console.log("كل اختبارات الصلاحيات نجحت ✅");
+
+// صور Cloudinary: لا تُمسح إلا إذا لم تبق مستعملة
+const { removeImages } = await import("../lib/db/images.mjs");
+const img = (n) => `https://res.cloudinary.com/fg2l6id0/image/upload/v1/${n}.webp`;
+const destroyed = [];
+globalThis.fetch = async (_u, o) => { destroyed.push(o.body.get("public_id")); return Response.json({ result: "ok" }); };
+const env = { DB: db, CLOUDINARY_API_KEY: "k", CLOUDINARY_API_SECRET: "s" };
+const later = () => removeImages(env, Date.now() + 2 * 24 * 60 * 60 * 1000);
+await ok(commit(db, A, [set("stores/a/products/i1", { ...product, image: img("oldimage01") })]));
+await ok(commit(db, A, [set("stores/a/products/i2", { ...product, image: img("sharedimg1") })]));
+await ok(commit(db, A, [set("stores/a/products/i3", { ...product, image: img("sharedimg1") })]));
+await ok(commit(db, A, [set("stores/a/uploads/orphanimg1", { url: img("orphanimg1"), at: ts }), set("stores/a/uploads/newimage01", { url: img("newimage01"), at: ts })]));
+await ok(commit(db, A, [merge("stores/a/products/i1", { image: img("newimage01") }), merge("stores/a/products/i2", { image: "" })]));
+await removeImages(env);
+assert.deepEqual(destroyed, []);
+await later();
+assert.deepEqual(destroyed.sort(), ["oldimage01", "orphanimg1"]);
+// في السلة تبقى، وبعد المسح النهائي تُمسح
+destroyed.length = 0;
+const gone = Date.now() - TRASH_MS - 1000;
+await ok(commit(db, A, [set("stores/a/trash/products_i1", { kind: "products", ref: "i1", item: { ...product, image: img("newimage01") }, deletedAt: ts }), del("stores/a/products/i1")]));
+await later();
+assert.deepEqual(destroyed, []);
+await ok(commit(db, A, [set("stores/a/trash/products_x", { kind: "products", ref: "x", item: { image: img("expired001") }, deletedAt: ts })], gone));
+await cleanup(db, Date.now() + TRASH_MS + 1000);
+await removeImages(env, Date.now() + 10 * 24 * 60 * 60 * 1000);
+assert.deepEqual(destroyed.sort(), ["expired001", "newimage01"]);
+console.log("الصور ✅");
