@@ -4,16 +4,19 @@ import { addDoc, collection, doc, documentId, getDocs, limit, orderBy, query, st
 import { db } from "../lib/firebase";
 import { cdn, uploadImage } from "../lib/image";
 import { moveToTrash } from "../lib/trash";
+import { readCache, writeCache } from "../lib/cache";
+import Skeleton from "./Skeleton";
 
 const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "", video: "" };
 
 export default function Products({ uid }) {
-  const [list, setList] = useState(null);
+  const cacheKey = uid + ":products";
+  const [list, setList] = useState(() => readCache(cacheKey));
   const [form, setForm] = useState(empty);
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState("");
   const col = () => collection(db, "stores", uid, "products");
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState(() => readCache(cacheKey)?.length === 20);
   const [search, setSearch] = useState("");
   const [uploading, setUploading] = useState(false);
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -28,6 +31,7 @@ export default function Products({ uid }) {
       const snap = await getDocs(query(col(), ...parts, limit(20)));
       const found = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
       setList((l) => (after ? [...l, ...found] : found));
+      if (!term && !after) writeCache(cacheKey, found);
       setMore(found.length === 20);
     } catch (e) {
       setError("تعذر التحميل: " + e.code);
@@ -121,7 +125,7 @@ export default function Products({ uid }) {
         <input className="input" name="q" placeholder="ابحث بأول حروف اسم المنتج" />
         <button className="btn2 shrink-0">بحث</button>
       </form>
-      {list === null && <p className="text-center">جارٍ التحميل...</p>}
+      {list === null && <Skeleton />}
       {list?.length === 0 && <p className="text-center text-slate-500">{search ? "لا توجد نتيجة." : "لا توجد منتجات بعد."}</p>}
       {list?.map((p) => (
         <div key={p.id} className="card flex items-center gap-3">

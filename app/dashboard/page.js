@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
-import { collection, doc, getCountFromServer, getDoc, query, where } from "../../lib/data";
+import { collection, doc, documentId, getCountFromServer, getDoc, getDocs, limit, orderBy, query, where } from "../../lib/data";
 import { auth, db } from "../../lib/firebase";
 import { isAdmin } from "../../lib/admin";
 import { installApp } from "../../lib/install";
@@ -23,6 +23,8 @@ import LandingPages from "../../components/LandingPages";
 import Settings from "../../components/Settings";
 import Subscription from "../../components/Subscription";
 import Trash from "../../components/Trash";
+import { clearCache, packOrder, readCache, writeCache } from "../../lib/cache";
+import Skeleton from "../../components/Skeleton";
 
 // نفس ترتيب القائمة المعتاد، والإضافات تحت الخط
 const sections = [
@@ -59,25 +61,50 @@ export default function Dashboard() {
   const uid = user?.uid;
   useEffect(() => {
     if (!uid) return;
+    setCount((c) => c ?? readCache(uid + ":new"));
+    setLogo((l) => l || readCache(uid + ":logo") || "");
     getCountFromServer(query(collection(db, "stores", uid, "orders"), where("status", "==", "new")))
-      .then((s) => setCount(s.data().count)).catch(() => {});
+      .then((s) => { writeCache(uid + ":new", s.data().count); setCount(s.data().count); }).catch(() => {});
     getDoc(doc(db, "stores", uid, "config", "design"))
-      .then((s) => setLogo(s.data()?.logo || "")).catch(() => {});
+      .then((s) => { writeCache(uid + ":logo", s.data()?.logo || ""); setLogo(s.data()?.logo || ""); }).catch(() => {});
   }, [uid, tab]);
 
+  // نحضّر أول صفحة من الطلبات والمنتجات قبل فتحها
+  const ready = !!store?.slug;
+  useEffect(() => {
+    if (!uid || !ready) return;
+    const prefetch = async (name, parts, pack) => {
+      if (readCache(uid + ":" + name)) return;
+      const snap = await getDocs(query(collection(db, "stores", uid, name), ...parts, limit(20)));
+      writeCache(uid + ":" + name, snap.docs.map((d) => pack({ id: d.id, ...d.data() })));
+    };
+    const timer = setTimeout(() => {
+      prefetch("orders", [orderBy("createdAt", "desc")], packOrder).catch(() => {});
+      prefetch("products", [orderBy(documentId())], (p) => p).catch(() => {});
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [uid, ready]);
+
   useEffect(() => onAuthStateChanged(auth, async (u) => {
-    if (!u) return router.replace("/login");
+    if (!u) { clearCache(); return router.replace("/login"); }
     setUser(u);
+    const key = u.uid + ":store";
+    const cached = readCache(key);
+    if (cached) { setStore(cached); setLoading(false); }
     try {
       const snap = await getDoc(doc(db, "stores", u.uid));
-      if (snap.exists()) setStore(snap.data());
+      if (snap.exists()) {
+        const { createdAt, ...data } = snap.data();
+        writeCache(key, data);
+        setStore(data);
+      }
     } catch (e) {
-      setError("تعذر قراءة المتجر: " + e.code);
+      if (!cached) setError("تعذر قراءة المتجر: " + e.code);
     }
     setLoading(false);
   }), [router]);
 
-  if (loading) return <p className="p-10 text-center">جارٍ التحميل...</p>;
+  if (loading) return <div className="dash min-h-screen p-4"><Skeleton rows={5} /></div>;
   if (error) return <p className="p-10 text-center text-red-600">{error}</p>;
   if (!store?.slug) return <StoreSetup user={user} store={store} onDone={setStore} />;
 
@@ -145,7 +172,7 @@ export default function Dashboard() {
               <p className="truncate text-sm text-slate-600" dir="ltr">{user.email}</p>
               <button className="btn2 w-full" onClick={() => go("settings")}>الإعدادات</button>
               {isAdmin(user) && <Link href="/admin" className="btn2 block">المدير العام</Link>}
-              <button className="btn2 w-full text-red-600" onClick={() => signOut(auth)}>خروج</button>
+              <button className="btn2 w-full text-red-600" onClick={() => { clearCache(); signOut(auth); }}>خروج</button>
             </div>
           )}
         </div>

@@ -15,27 +15,18 @@
 /* ---------- لوحة التاجر: تصميم زجاجي بنفسجي ---------- */
 .dash {
   color: #2e1650;
-  background:
-    radial-gradient(circle at 85% 8%, #c4a5f5 0, transparent 40%),
-    radial-gradient(circle at 5% 45%, #e9b8ee 0, transparent 38%),
-    radial-gradient(circle at 80% 95%, #a5a8f5 0, transparent 40%),
-    #efe9fa;
-  background-attachment: fixed;
+  background: #f4f2fb;
 }
 .glass {
-  background: rgb(255 255 255 / 0.62);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  border: 1px solid rgb(255 255 255 / 0.85);
-  box-shadow: 0 12px 40px rgb(74 38 104 / 0.18);
+  background: #fff;
+  border: 1px solid #ebe6f7;
+  box-shadow: 0 2px 8px rgb(74 38 104 / 0.1);
 }
 .dash .card {
-  background: rgb(255 255 255 / 0.55);
-  border-color: rgb(255 255 255 / 0.85);
+  background: #fff;
+  border-color: #ebe6f7;
   border-radius: 1.5rem;
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 8px 24px rgb(74 38 104 / 0.1);
+  box-shadow: 0 1px 3px rgb(74 38 104 / 0.08);
 }
 .dash .btn2 { background: rgb(255 255 255 / 0.7); border-color: rgb(255 255 255 / 0.9); border-radius: 9999px; }
 .dash .btn2.selected { background: #6d3a91; color: #fff; }
@@ -80,3 +71,6 @@
 .drawer-handle.half.left span { border-radius: 0 4rem 4rem 0; }
 .drawer-handle.line { width: 1.6rem; height: calc(var(--s) * 6rem); }
 .drawer-handle.line span { width: 0.45rem; height: calc(var(--s) * 5rem); margin-inline: 0.2rem; border-radius: 9999px; }
+
+.dash button, .dash a, .drawer button { touch-action: manipulation; }
+.dash .btn:active, .dash .btn2:active { transform: scale(0.97); }

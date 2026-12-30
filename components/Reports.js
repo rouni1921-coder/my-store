@@ -4,6 +4,8 @@ import { collection, doc, getDoc, getDocs } from "../lib/data";
 import { db } from "../lib/firebase";
 import { ordersSince } from "../lib/loadOrders";
 import { periodStart, report, STATUS } from "../lib/report";
+import { readCache, writeCache } from "../lib/cache";
+import Skeleton from "./Skeleton";
 
 const dz = (n) => Math.round(n).toLocaleString("fr-DZ") + " دج";
 const periods = [[1, "اليوم"], [7, "7 أيام"], [30, "الشهر"]];
@@ -92,7 +94,7 @@ function Top({ title, rows, field, format, color }) {
 
 export default function Reports({ uid, go }) {
   const [days, setDays] = useState(30);
-  const [data, setData] = useState(null);
+  const [data, setData] = useState(() => readCache(uid + ":reports"));
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -100,13 +102,14 @@ export default function Reports({ uid, go }) {
       ordersSince(uid, periodStart(30)),
       getDocs(collection(db, "stores", uid, "products")),
       getDoc(doc(db, "stores", uid, "private", "finance")),
-    ]).then(([o, p, f]) => setData({
-      ...o, products: p.docs.map((d) => ({ id: d.id, ...d.data() })), finance: f.data() || {},
-    })).catch((e) => setError("تعذر التحميل: " + e.code));
+    ]).then(([o, p, f]) => {
+      const next = { ...o, products: p.docs.map((d) => ({ id: d.id, ...d.data() })), finance: f.data() || {} };
+      writeCache(uid + ":reports", next, false);
+      setData(next);
+    }).catch((e) => setError("تعذر التحميل: " + e.code));
   }, [uid]);
 
-  if (error) return <p className="text-red-600">{error}</p>;
-  if (!data) return <p className="text-center">جارٍ التحميل...</p>;
+  if (!data) return error ? <p className="text-red-600">{error}</p> : <Skeleton rows={4} />;
   const r = report(data.orders, data.products, data.finance, days);
   const stat = (label, value, color) => (
     <div className="card"><p className="text-sm text-slate-500">{label}</p><p className="text-lg font-black" style={{ color }}>{value}</p></div>

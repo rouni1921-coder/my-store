@@ -4,6 +4,7 @@ import { doc, setDoc } from "../lib/data";
 import { db } from "../lib/firebase";
 import { couriers, isLinked, top } from "../lib/couriers.mjs";
 import { callShip, loadCouriers } from "../lib/shipOrder";
+import Skeleton from "./Skeleton";
 
 const colorOf = (name) => top.find(([n, , family]) => n === name || family?.includes(name))?.[1];
 const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -30,7 +31,7 @@ export default function Couriers({ uid }) {
     loadCouriers(uid).then(setKeys).catch((e) => setMessage("تعذر التحميل: " + e.code));
   }, [uid]);
 
-  if (!keys) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
+  if (!keys) return message ? <p className="text-center">{message}</p> : <Skeleton />;
 
   const linked = Object.keys(couriers).filter((c) => isLinked(keys, c));
   const auto = keys._auto || {};

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { collection, doc, getDoc, getDocs, setDoc } from "../lib/data";
 import { db } from "../lib/firebase";
 import { ordersSince } from "../lib/loadOrders";
+import Skeleton from "./Skeleton";
 
 // أسعار الشراء والكميات محفوظة في وثيقة خاصة: الزبون لا يراها
 export default function Stock({ uid }) {
@@ -21,7 +22,7 @@ export default function Stock({ uid }) {
     }).catch((e) => setMessage("تعذر التحميل: " + e.code));
   }, [uid]);
 
-  if (!data) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
+  if (!data) return message ? <p className="text-center">{message}</p> : <Skeleton />;
 
   const out = (p) => data.orders.filter((o) => ["confirmed", "shipping", "delivered"].includes(o.status))
     .reduce((n, o) => n + (o.productId === p.id ? o.qty : 0) + (o.bumpName === p.name ? 1 : 0), 0);

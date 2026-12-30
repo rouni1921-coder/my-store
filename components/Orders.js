@@ -1,17 +1,20 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { collection, doc, getDocs, limit, orderBy, query, updateDoc, where } from "../lib/data";
 import { db } from "../lib/firebase";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";
 import { loadCouriers, shipOrder } from "../lib/shipOrder";
 import { moveToTrash } from "../lib/trash";
+import { packOrder, readCache, unpackOrder, writeCache } from "../lib/cache";
+import Skeleton from "./Skeleton";
 
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", delivered: "مسلّمة", returned: "مرتجعة (روتور)", cancelled: "ملغى" };
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
 
 export default function Orders({ uid, store, search }) {
-  const [list, setList] = useState(null);
+  const cacheKey = uid + ":orders";
+  const [list, setList] = useState(() => (search ? null : readCache(cacheKey)?.map(unpackOrder) || null));
   const [size, setSize] = useState(20);
   const [error, setError] = useState("");
   const [keys, setKeys] = useState({});
@@ -19,28 +22,45 @@ export default function Orders({ uid, store, search }) {
   useEffect(() => { loadCouriers(uid).then(setKeys).catch(() => {}); }, [uid]);
   const patchOrder = (id, patch) => setList((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
+  // تعديلاتك الأحدث من التحميل الجاري لا يمسحها رده القديم (t = Infinity ما دام الحفظ جارياً)
+  const edits = useRef({});
+  const mark = (id, patch, t = Infinity) => { edits.current[id] = { patch: { ...edits.current[id]?.patch, ...patch }, t }; };
+
   async function load() {
+    const started = Date.now();
     try {
       const orders = collection(db, "stores", uid, "orders");
       // رقم الهاتف الكامل يبحث في كل الطلبات، والاسم يبحث في المعروضة
       const byPhone = /^0[5-7][0-9]{8}$/.test(search || "");
       const q = byPhone ? query(orders, where("phone", "==", search)) : query(orders, orderBy("createdAt", "desc"), limit(search ? 200 : size));
       const snap = await getDocs(q);
-      setList(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+      const rows = snap.docs.map((d) => {
+        const e = edits.current[d.id];
+        return { id: d.id, ...d.data(), ...(e && e.t >= started && e.patch) };
+      }).filter((o) => !o.removed);
+      setList(rows);
+      setError("");
     } catch (e) {
       setError("تعذر التحميل: " + e.code);
     }
   }
   useEffect(() => { load(); }, [uid, size]);
+  // آخر 20 طلبية تبقى محفوظة لتظهر فوراً في المرة القادمة
+  useEffect(() => { if (!search && list) writeCache(cacheKey, list.slice(0, 20).map(packOrder)); }, [list]);
 
   const shown = list?.filter((o) => !search || o.phone.includes(search) || o.name.includes(search));
 
   async function setStatus(order, status) {
     const { id } = order;
+    const before = order.status;
+    patchOrder(id, { status }); // يظهر فوراً، ونرجعه إذا فشل
+    mark(id, { status });
     try {
       await updateDoc(doc(db, "stores", uid, "orders", id), { status });
-      patchOrder(id, { status });
+      mark(id, { status }, Date.now());
     } catch (e) {
+      mark(id, { status: before }, Date.now());
+      patchOrder(id, { status: before });
       return setError("تعذر التعديل: " + e.code);
     }
     // الإرسال التلقائي عند التأكيد
@@ -50,7 +70,7 @@ export default function Orders({ uid, store, search }) {
     note("جارٍ الإرسال إلى " + auto.courier + "...");
     try {
       const { patch, message } = await shipOrder({ uid, store, order: { ...order, status }, courier: auto.courier, ask: false });
-      if (patch) patchOrder(id, patch);
+      if (patch) { mark(id, patch, Date.now()); patchOrder(id, patch); }
       note(message || "");
     } catch (e) {
       note("لم تُرسل تلقائياً: " + e.message);
@@ -59,19 +79,24 @@ export default function Orders({ uid, store, search }) {
 
   async function remove(id) {
     if (!confirm("نقل الطلبية إلى سلة المحذوفات؟")) return;
+    const before = list;
+    setList((l) => l.filter((o) => o.id !== id));
+    mark(id, { removed: true });
     try {
       await moveToTrash(uid, "orders", id);
-      setList((l) => l.filter((o) => o.id !== id));
+      mark(id, { removed: true }, Date.now());
     } catch (e) {
+      delete edits.current[id];
+      setList(before);
       setError("تعذر الحذف: " + e.code);
     }
   }
 
-  if (error) return <p className="text-red-600">{error}</p>;
-  if (!list) return <p className="text-center">جارٍ التحميل...</p>;
+  if (!list) return error ? <p className="text-red-600">{error}</p> : <Skeleton />;
 
   return (
     <div className="space-y-3">
+      {error && <p className="text-red-600">{error}</p>}
       <button className="btn2 w-full" onClick={load}>تحديث القائمة</button>
       {search && <p className="text-sm text-slate-600">نتائج البحث عن: {search}</p>}
       {shown.length === 0 && <p className="text-center text-slate-500">{search ? "لا توجد نتيجة." : "لا توجد طلبات بعد."}</p>}
@@ -87,7 +112,7 @@ export default function Orders({ uid, store, search }) {
             {" · "}{o.createdAt?.toDate().toLocaleString("ar-DZ")}
           </p>
           <ShipButton uid={uid} store={store} order={o} keys={keys} note={notes[o.id]}
-            onChange={(patch) => patchOrder(o.id, patch)} />
+            onChange={(patch) => { mark(o.id, patch, Date.now()); patchOrder(o.id, patch); }} />
           <div className="flex gap-2">
             <a className="btn2" href={"tel:" + o.phone} dir="ltr">{o.phone}</a>
             <select className="input" value={o.status} onChange={(e) => setStatus(o, e.target.value)}>

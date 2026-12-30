@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { collection, getCountFromServer, query, where } from "../lib/data";
 import { db } from "../lib/firebase";
+import { readCache, writeCache } from "../lib/cache";
 
 export default function Overview({ uid, store }) {
-  const [counts, setCounts] = useState(["…", "…", "…"]);
+  const [counts, setCounts] = useState(() => readCache(uid + ":counts") || ["…", "…", "…"]);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -13,7 +14,11 @@ export default function Overview({ uid, store }) {
       getCountFromServer(orders),
       getCountFromServer(query(orders, where("status", "==", "new"))),
       getCountFromServer(collection(db, "stores", uid, "products")),
-    ]).then((r) => setCounts(r.map((s) => s.data().count))).catch(() => setCounts(["-", "-", "-"]));
+    ]).then((r) => {
+      const next = r.map((s) => s.data().count);
+      writeCache(uid + ":counts", next);
+      setCounts(next);
+    }).catch(() => {});
   }, [uid]);
 
   const path = "/s/" + store.slug;
