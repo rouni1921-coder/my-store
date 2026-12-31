@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { db, collection, doc, getDocs, limit, orderBy, query, startAfter, updateDoc, where } from "../lib/data";
+import { db, collection, doc, getDocs, limit, orderBy, query, setDoc, startAfter, updateDoc, where } from "../lib/data";
 import { wilayas } from "../lib/wilayas";
 import ShipButton from "./ShipButton";
 import { loadCouriers, shipOrder } from "../lib/shipOrder";
@@ -88,6 +88,16 @@ export default function Orders({ uid, store, search }) {
     }
   }
 
+  async function block(o) {
+    if (!confirm("حظر هذا الزبون (الرقم والجهاز)؟")) return;
+    try {
+      await setDoc(doc(db, "stores", uid, "blocked", o.phone), { phone: o.phone, name: o.name, devices: o.device ? [o.device] : [], at: Date.now() });
+      setNotes((n) => ({ ...n, [o.id]: "تم الحظر. تجده في الإعدادات ← الزبائن المحظورون" }));
+    } catch (e) {
+      setError("تعذر الحظر: " + e.code);
+    }
+  }
+
   async function remove(id) {
     if (!confirm("نقل الطلبية إلى سلة المحذوفات؟")) return;
     const before = list;
@@ -117,7 +127,7 @@ export default function Orders({ uid, store, search }) {
             <p data-raw className="font-bold">{o.name}</p>
             <p className="font-bold text-violet-700">{o.total} دج</p>
           </div>
-          {o.suspicious && <p className="rounded-lg bg-red-100 p-2 text-sm font-bold text-red-700">⚠️ مشبوهة: محاولات متكررة، تأكد قبل الإرسال</p>}
+          {o.suspicious && <p className="rounded-lg bg-red-100 p-2 text-sm font-bold text-red-700">⚠️ مشبوهة / مكررة{o.reason ? ": " + o.reason : ""}{o.attempts ? ` · ${o.attempts} محاولات خلال 5 دقائق` : ""}</p>}
           <p className="text-sm">{o.productName} × {o.qty}{o.bumpName ? ` + ${o.bumpName}` : ""}</p>
           <p className="text-sm text-slate-600">
             {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}
@@ -132,6 +142,7 @@ export default function Orders({ uid, store, search }) {
             </select>
             <button className="btn2 shrink-0 text-red-600" onClick={() => remove(o.id)}>حذف</button>
           </div>
+          <button className="btn2 w-full text-red-600" onClick={() => block(o)}>حظر الزبون (الرقم + الجهاز)</button>
         </div>
       ))}
       {more && <button className="btn2 w-full" onClick={() => load(list.at(-1))}>المزيد</button>}

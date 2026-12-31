@@ -6,6 +6,7 @@ import { loadCommunes } from "../lib/communes";
 import { startPixel, startTikTok, track } from "../lib/pixel";
 import { cdn } from "../lib/image";
 import VideoPlayer from "./VideoPlayer";
+import { validPhone } from "../lib/phone.mjs";
 
 export default function OrderForm({ data, product, extra, page, color, back }) {
   const sending = useRef(false);
@@ -52,7 +53,7 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
   // حفظ السلة عند مغادرة خانة الهاتف
   function saveCart() {
     const phone = form.phone.trim();
-    if (!/^0[5-7][0-9]{8}$/.test(phone)) return;
+    if (!validPhone(phone)) return;
     const key = phone + form.name.trim();
     if (saved.current === key) return;
     saved.current = key;
@@ -65,6 +66,7 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
     e.preventDefault();
     if (form.website) return setDone(true); // فخ للبرامج الآلية
     if (fee === undefined) return setError("التوصيل غير متاح لهذا الاختيار");
+    if (!validPhone(form.phone.trim())) return setError("رقم الهاتف غير صحيح، اكتب رقمك الحقيقي (10 أرقام تبدأ بـ 05 أو 06 أو 07)");
     if (sending.current) return; // ضغطتان متتاليتان لا ترسلان طلبين
     sending.current = true;
     setBusy(true);
@@ -87,8 +89,9 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
       track("Purchase", { value: total, currency: "DZD" });
       setDone(true);
     } catch (err) {
-      setError(err.code === "too-many" ? "محاولات كثيرة، انتظر 10 دقائق ثم أعد المحاولة."
-        : "تعذر إرسال الطلب. إن طلبت قبل قليل فانتظر 10 دقائق، أو حدّث الصفحة.");
+      setError(err.code === "too-many" ? "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة."
+        : err.code === "daily-limit" ? "وصلت إلى الحد: طلبيتان في 24 ساعة. سنتصل بك بخصوص طلبك."
+        : "تعذر إرسال الطلب، حدّث الصفحة وأعد المحاولة.");
       sending.current = false;
       setBusy(false);
     }

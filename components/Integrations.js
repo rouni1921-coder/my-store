@@ -35,7 +35,7 @@ function Telegram() {
   useEffect(() => { run("status"); }, []);
   return (
     <div className="space-y-3">
-      <p className="font-bold">تيليغرام: تنبيه المحاولات المتكررة</p>
+      <p className="font-bold">تيليغرام: تنبيه الطلبيات المشبوهة</p>
       {info?.linked && <p className="text-green-700">مربوط ✅</p>}
       {info && !info.linked && (
         <>

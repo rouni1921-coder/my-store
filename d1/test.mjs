@@ -57,7 +57,6 @@ await no(commit(db, null, [del(`stores/a/carts/${phone}`)]));
 await no(commit(db, null, buy("o0", { ...order, total: 1 })));
 await no(commit(db, null, buy("o0", { ...order, fee: 0, total: 2000 })));
 await ok(commit(db, null, buy("o1")));
-await no(commit(db, null, buy("o2")));
 await no(commit(db, null, [up("stores/a/orders/o1", { status: "cancelled" })]));
 await no(commit(db, null, [del("stores/a/orders/o1")]));
 assert.equal(await count(db, A, "stores/a/orders", { where: [["status", "==", "new"]] }), 1);
@@ -136,33 +135,53 @@ await cleanup(db, Date.now() + CART_MS + TRASH_MS);
 assert.equal(n("orderLocks") + n("stores/%/history") + n("stores/%/carts") + n("stores/%/trash"), 0);
 assert.equal(n("stores/a/orders"), orders);
 
-// محاولات متكررة: 4 في أقل من 5 دقائق
+// الحماية من الطلبات الوهمية
 {
-  const T = Date.now() + 3600000;
-  const items = () => [set("stores/b/products/p1", product), set("stores/b/config/rates", { home: { 16: 400 }, desk: {} })];
-  await ok(commit(db, B, items(), T));
-  const make = (id, ph) => [set(`orderLocks/b_${ph}`, { at: ts }), set(`stores/b/orders/${id}`, { ...order, phone: ph })];
-  // نفس الرقم: الأولى تُحفظ والباقي مرفوض، وتنبيه واحد
+  const { validPhone } = await import("../lib/phone.mjs");
+  for (const bad of ["0555555555", "0612345678", "0798765432", "0412345679", "066123456"]) assert.equal(validPhone(bad), false, bad);
+  for (const good of ["0661728394", "0550000001", "0770123987"]) assert.equal(validPhone(good), true, good);
+
+  const T = Date.now() + 3600000, H = 3600000;
+  await ok(commit(db, B, [set("stores/b/products/p1", product), set("stores/b/config/rates", { home: { 16: 400 }, desk: {} })], T));
   const events = [];
-  const same = "0550000001";
-  await ok(commit(db, null, make("s1", same), T, { events }));
-  for (let i = 2; i <= 5; i++) await no(commit(db, null, make("s" + i, same), T + i, { events }));
+  const send = (id, ph, at, who = {}, name = "n") => commit(db, null, [set(`orderLocks/b_${ph}`, { at: ts }), set(`stores/b/orders/${id}`, { ...order, phone: ph, name })], at, { ...who, events });
+  const doc = (id) => get(db, B, "stores/b/orders/" + id);
+  const code = (c) => (e) => e.code === c;
+
+  // طلبيتان لنفس الرقم في 24 ساعة
+  await send("s1", "0550000001", T);
+  await send("s2", "0550000001", T + 1000);
+  assert.equal((await doc("s1")).suspicious, undefined);
+  await assert.rejects(send("s3", "0550000001", T + H), code("daily-limit"));
+  await send("s4", "0550000001", T + 25 * H);
+
+  // نفس الجهاز بأرقام مختلفة: مشبوهة، والثالثة مرفوضة
+  const dev = { device: "device0000000001", ip: "ip1" };
+  await send("d1", "0661728391", T, dev);
+  await send("d2", "0661728392", T + 1000, dev);
+  assert.equal((await doc("d1")).suspicious, true);
+  assert.equal((await doc("d2")).device, dev.device);
+  assert.ok(events.some((e) => e.type === "suspicious"));
+  await assert.rejects(send("d3", "0661728393", T + 2000, dev), code("daily-limit"));
+  assert.equal(events.filter((e) => e.type === "burst").length, 0);
+  // الرابعة خلال 5 دقائق: حظر وتنبيه واحد
+  await assert.rejects(send("d4", "0661728394", T + 3000, dev), code("too-many"));
+  await assert.rejects(send("d5", "0661728395", T + 4000, dev), code("too-many"));
   assert.equal(events.filter((e) => e.type === "burst").length, 1);
-  assert.equal(events.filter((e) => e.type === "order").length, 1);
-  assert.equal((await get(db, B, "stores/b/orders/s1")).suspicious, true);
-  // نفس الجهاز بأرقام مختلفة: ثلاثة تُحفظ والرابعة لا
-  const later = T + 20 * 60000, seen = [];
-  const from = (i) => commit(db, null, make("d" + i, "066000000" + i), later + i, { device: "dev1", events: seen });
-  for (let i = 1; i <= 3; i++) await ok(from(i));
-  assert.equal(seen.filter((e) => e.type === "burst").length, 0);
-  await no(from(4));
-  assert.equal(await get(db, B, "stores/b/orders/d4"), null);
-  assert.equal((await get(db, B, "stores/b/orders/d1")).suspicious, true);
-  assert.equal(seen.filter((e) => e.type === "burst").length, 1);
-  assert.equal(await count(db, B, "stores/b/orders", { where: [["status", "==", "new"], ["suspicious", "==", true]] }), 4);
-  // بعد 5 دقائق يعود عادياً، وزبون آخر لا يتأثر
-  await ok(commit(db, null, make("d5", "0660000005"), later + 6 * 60000, { device: "dev1" }));
-  assert.equal((await get(db, B, "stores/b/orders/d5")).suspicious, undefined);
+  assert.equal((await doc("d1")).attempts, 5);
+
+  // نفس الرقم بأسماء مختلفة
+  await send("n1", "0770123987", T, {}, "ali");
+  await send("n2", "0770123987", T + 1000, {}, "omar");
+  assert.match((await doc("n1")).reason, /بأسماء/);
+
+  // قائمة الحظر: الرقم أو الجهاز
+  await ok(commit(db, B, [set("stores/b/blocked/0550112233", { phone: "0550112233", devices: ["device0000000009"] })]));
+  await assert.rejects(send("k1", "0550112233", T), code("blocked"));
+  await assert.rejects(send("k2", "0661728399", T, { device: "device0000000009" }), code("blocked"));
+  await assert.rejects(list(db, null, "stores/b/blocked"));
+  await ok(commit(db, B, [del("stores/b/blocked/0550112233")]));
+  await send("k3", "0550112233", T);
 
   const { clientIp } = await import("../lib/db/client.mjs");
   const req = (h) => new Request("https://x.dz", { headers: h });

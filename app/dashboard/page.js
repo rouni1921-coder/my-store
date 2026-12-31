@@ -189,7 +189,7 @@ export default function Dashboard() {
       <main className="mx-auto max-w-5xl p-4 pb-32">
         {suspects > 0 && (
           <button className="mb-3 w-full rounded-xl bg-red-100 p-3 font-bold text-red-700" onClick={() => { setSearch(""); go("orders"); }}>
-            ⚠️ {suspects} طلبية مشبوهة (محاولات متكررة)
+            ⚠️ {suspects} طلبية مشبوهة / مكررة
           </button>
         )}
         {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
