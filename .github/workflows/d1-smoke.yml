@@ -24,5 +24,8 @@ jobs:
           check domain-slug '{"op":"get","path":"slugs/rouni-shop"}' 200
           check domain-private '{"op":"list","path":"stores"}' 403
           for p in / /login /signup /dashboard /s/rouni-shop "/api/store?slug=rouni-shop"; do code=$(curl -s -o /dev/null -w "%{http_code}" "$U$p"); echo "domain $p -> $code"; [ "$code" = 200 ] || exit 1; done
+          curl -s https://homezezylife.comni.site/sitemap.xml | grep -q "/s/rouni-shop</loc>" || { echo "sitemap failed"; exit 1; }
+          curl -s https://homezezylife.comni.site/s/rouni-shop | grep -q "| homez ezy life</title>" || { echo "store title failed"; exit 1; }
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -d '{}' https://my-store.rouni1921.workers.dev/api/webhook/none/00000000000000000000000000000000); echo "bad webhook $code"; [ "$code" = 401 ] || exit 1
           # الوصلات القديمة على Vercel تتحول إلى الدومين
           loc=$(curl -s -o /dev/null -w "%{redirect_url}" https://my-store-six-pearl.vercel.app/s/rouni-shop); echo "old link -> $loc"; [ "$loc" = "https://homezezylife.comni.site/s/rouni-shop" ] || exit 1

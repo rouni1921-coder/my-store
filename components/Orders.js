@@ -9,6 +9,8 @@ import { packOrder, readCache, unpackOrder, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";
 import { useReturn } from "../lib/useReturn";
 import { getLang } from "../lib/i18n";
+import { MANUAL } from "../lib/status.mjs";
+import { variantText } from "../lib/pricing.mjs";
 
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", delivered: "مسلّمة", returned: "مرتجعة (روتور)", cancelled: "ملغى" };
 const at = (o) => o.createdAt?.toMillis?.() || 0;
@@ -37,7 +39,7 @@ export default function Orders({ uid, store, search }) {
       // رقم الهاتف الكامل يبحث في كل الطلبات، والاسم يبحث في المعروضة
       const byPhone = /^0[5-7][0-9]{8}$/.test(search || "");
       const q = byPhone ? query(orders, where("phone", "==", search))
-        : query(orders, orderBy("createdAt", "desc"), ...(after ? [startAfter(at(after))] : []), limit(search ? 200 : 20));
+        : query(orders, orderBy("createdAt", "desc"), ...(after ? [startAfter(at(after), after.id)] : []), limit(search ? 200 : 20));
       const snap = await getDocs(q);
       const rows = snap.docs.map((d) => {
         const e = edits.current[d.id];
@@ -45,9 +47,10 @@ export default function Orders({ uid, store, search }) {
       }).filter((o) => !o.removed);
       const full = !search && snap.docs.length === 20;
       // التحديث يجدد الأحدث ويُبقي ما فتحته بزر المزيد
-      const older = loaded.current && !after && full && rows.length ? (list || []).filter((o) => at(o) < at(rows.at(-1))) : [];
+      const older = loaded.current && !after && full && rows.length ? (list || []).filter((o) => at(o) < at(rows.at(-1)) || (at(o) === at(rows.at(-1)) && o.id < rows.at(-1).id)) : [];
       setList((l) => (after ? [...l, ...rows] : [...rows, ...older]));
-      if (after || !older.length) setMore(full);
+      if (after) setMore(snap.docs.length === 20);
+      else if (!older.length) setMore(full);
       loaded.current = true;
       setError("");
     } catch (e) {
@@ -72,7 +75,8 @@ export default function Orders({ uid, store, search }) {
     } catch (e) {
       mark(id, { status: before }, Date.now());
       patchOrder(id, { status: before });
-      return setError("تعذر التعديل: " + e.code);
+      if (e.code === "conflict" || e.code === "invalid-status") load(); // تغيرت من مكان آخر
+      return setError(e.code === "conflict" || e.code === "invalid-status" ? "تغيرت حالة الطلبية، حدّثنا القائمة" : "تعذر التعديل: " + e.code);
     }
     // الإرسال التلقائي عند التأكيد
     const auto = keys._auto;
@@ -128,7 +132,7 @@ export default function Orders({ uid, store, search }) {
             <p className="font-bold text-violet-700">{o.total} دج</p>
           </div>
           {o.suspicious && <p className="rounded-lg bg-red-100 p-2 text-sm font-bold text-red-700">⚠️ مشبوهة / مكررة{o.reason ? ": " + o.reason : ""}{o.attempts ? ` · ${o.attempts} محاولات خلال 5 دقائق` : ""}</p>}
-          <p className="text-sm">{o.productName} × {o.qty}{o.bumpName ? ` + ${o.bumpName}` : ""}</p>
+          <p className="text-sm">{o.productName}{variantText(o) ? ` (${variantText(o)})` : ""} × {o.qty}{o.bumpName ? ` + ${o.bumpName}` : ""}</p>
           <p className="text-sm text-slate-600">
             {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}
             {" · "}{o.createdAt?.toDate().toLocaleString({ en: "en-GB", fr: "fr-DZ" }[getLang()] || "ar-DZ")}
@@ -138,7 +142,7 @@ export default function Orders({ uid, store, search }) {
           <div className="flex gap-2">
             <a className="btn2" href={"tel:" + o.phone} dir="ltr">{o.phone}</a>
             <select className="input" value={o.status} onChange={(e) => setStatus(o, e.target.value)}>
-              {Object.entries(statuses).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              {Object.entries(statuses).filter(([k]) => k === o.status || MANUAL[o.status]?.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
             <button className="btn2 shrink-0 text-red-600" onClick={() => remove(o.id)}>حذف</button>
           </div>

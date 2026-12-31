@@ -7,13 +7,14 @@ import { startPixel, startTikTok, track } from "../lib/pixel";
 import { cdn } from "../lib/image";
 import VideoPlayer from "./VideoPlayer";
 import { validPhone } from "../lib/phone.mjs";
+import { discountOf, offerFor, subtotalOf } from "../lib/pricing.mjs";
 
 export default function OrderForm({ data, product, extra, page, color, back }) {
   const sending = useRef(false);
   const saved = useRef("");
   const [addExtra, setAddExtra] = useState(false);
   const digital = product.type === "digital";
-  const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", type: "home", qty: 1, website: "" });
+  const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", type: "home", qty: 1, color: "", size: "", website: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -30,9 +31,10 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState(null);
   const [couponMessage, setCouponMessage] = useState("");
-  const discount = coupon ? Math.floor((unitPrice * qty * coupon.percent) / 100) : 0;
+  const subtotal = subtotalOf(unitPrice, product.offers, qty);
+  const discount = discountOf(coupon, subtotal);
   const bumpPrice = addExtra && extra ? product.bumpPrice : 0;
-  const total = unitPrice * qty - discount + bumpPrice + (fee ?? 0);
+  const total = subtotal - discount + bumpPrice + (fee ?? 0);
 
   useEffect(() => {
     startPixel(data.pixels.facebook);
@@ -46,8 +48,9 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
     if (!/^[A-Z0-9]{3,20}$/.test(id)) return setCouponMessage("القسيمة غير صحيحة");
     const snap = await getDoc(doc(db, "stores", data.uid, "coupons", id)).catch(() => null);
     if (!snap?.exists() || !snap.data().active) return setCouponMessage("القسيمة غير صحيحة");
-    setCoupon({ id, percent: snap.data().percent });
-    setCouponMessage("تم تطبيق تخفيض " + snap.data().percent + "% ✅");
+    const { percent, amount } = snap.data();
+    setCoupon({ id, percent, amount });
+    setCouponMessage("تم تطبيق تخفيض " + (amount ? amount + " دج" : percent + "%") + " ✅");
   }
 
   // حفظ السلة عند مغادرة خانة الهاتف
@@ -78,6 +81,8 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
       batch.set(doc(collection(db, "stores", data.uid, "orders")), {
         productId: product.id, productName: product.name, qty, unitPrice, fee, total,
         coupon: coupon?.id || "", discount,
+        ...(product.colors?.length && { color: form.color }),
+        ...(product.sizes?.length && { size: form.size }),
         ...(bumpPrice > 0 && { bumpName: extra.name, bumpPrice }),
         type: digital ? "digital" : form.type,
         wilaya: digital ? 0 : Number(form.wilaya),
@@ -143,8 +148,14 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
             </select>
           </>
         )}
+        {[["colors", "color", "اختر اللون"], ["sizes", "size", "اختر المقاس"]].map(([list, field, label]) => product[list]?.length > 0 && (
+          <select key={field} className="input" name={field} required value={form[field]} onChange={change}>
+            <option value="">{label}</option>
+            {product[list].map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        ))}
         <select className="input" name="qty" value={form.qty} onChange={change}>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>الكمية: {n}</option>)}
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>الكمية: {n}{offerFor(product.offers, n) ? ` · عرض ${offerFor(product.offers, n).price} دج` : ""}</option>)}
         </select>
         <div className="flex gap-2">
           <input className="input" dir="ltr" maxLength={20} placeholder="رمز القسيمة" value={code} onChange={(e) => { setCode(e.target.value); setCoupon(null); setCouponMessage(""); }} />
@@ -159,7 +170,7 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
           </label>
         )}
         <div className="rounded-xl bg-slate-100 p-3">
-          <p>المنتج: {unitPrice * qty} دج</p>
+          <p>المنتج: {subtotal} دج</p>
           {discount > 0 && <p>التخفيض: -{discount} دج</p>}
           {bumpPrice > 0 && <p>{extra.name}: {bumpPrice} دج</p>}
           {!digital && <p>التوصيل: {!form.wilaya ? "اختر الولاية" : fee === undefined ? "غير متاح" : fee + " دج"}</p>}

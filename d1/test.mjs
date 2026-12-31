@@ -353,3 +353,170 @@ console.log("الصور ✅");
   assert.equal(sent.tracking, "TRK1");
   console.log("التكاملات (بردود وهمية) ✅");
 }
+
+// القسائم بمبلغ ثابت، الألوان والمقاسات، عروض الكمية
+{
+  const code = (c) => (e) => e.code === c;
+  await ok(commit(db, B, [set("stores/b/products/v", { ...product, colors: ["أحمر", "أزرق"], sizes: ["M"], offers: [{ qty: 3, price: 2500 }] })]));
+  for (const bad of [{ colors: ["x", "x"] }, { sizes: [""] }, { offers: [{ qty: 1, price: 5 }] }, { offers: [{ qty: 2, price: -1 }] }, { offers: [{ qty: 2, price: 5 }, { qty: 2, price: 6 }] }])
+    await no(commit(db, B, [set("stores/b/products/bad", { ...product, ...bad })]));
+  await ok(commit(db, B, [create("stores/b/coupons/FIX", { amount: 300, active: true }), create("stores/b/coupons/HUGE", { amount: 999999, active: true })]));
+  for (const bad of [{ percent: 95, active: true }, { amount: -5, active: true }, { percent: 10, amount: 10, active: true }, { percent: "10", active: true }, { active: true }])
+    await no(commit(db, B, [create("stores/b/coupons/BAD", bad)]));
+  let n = 0;
+  const T = Date.now() + 30 * 24 * 3600000;
+  const buy = (extra) => commit(db, null, [set(`stores/b/orders/v${n}`, { ...order, productId: "v", qty: 1, unitPrice: 1000, fee: 400, total: 1400, color: "أحمر", size: "M", phone: "066171" + String(2000 + n), ...extra })], T + 48 * 3600000 * ++n);
+  await no(buy({ color: "أخضر" }));
+  await no(buy({ color: undefined }));
+  await no(buy({ size: "XXL" }));
+  await ok(buy({}));
+  await no(buy({ qty: 3, total: 3400 })); // العرض إلزامي: لا يقبل السعر العادي
+  await ok(buy({ qty: 3, total: 2900 }));
+  await ok(buy({ coupon: "FIX", discount: 300, total: 1100 }));
+  await no(buy({ coupon: "FIX", discount: 500, total: 900 }));
+  await ok(buy({ coupon: "HUGE", discount: 1000, total: 400 })); // لا ينزل تحت ثمن التوصيل
+  await no(buy({ unitPrice: 1, total: 401 }));
+  await no(buy({ fee: -400, total: 600 }));
+}
+
+// حماية الطلبيات بعد وصولها
+{
+  const code = (c) => (e) => e.code === c;
+  const id = (await list(db, B, "stores/b/orders")).find((o) => o.data.status === "new").id, path = "stores/b/orders/" + id;
+  const first = await get(db, B, path);
+  for (const patch of [{ total: 1 }, { unitPrice: 1 }, { fee: 0 }, { qty: 9 }, { phone: "0661728394" }, { createdAt: 1 }, { statusBy: "courier" }, { syncedAt: 0 }])
+    await no(commit(db, B, [up(path, patch)]));
+  await no(commit(db, B, [set(path, { ...first, total: 5 })]));
+  await no(commit(db, B, [set("stores/b/orders/forged", first)]));
+  await assert.rejects(commit(db, B, [up(path, { status: "delivered" })]), code("invalid-status"));
+  await assert.rejects(commit(db, B, [up(path, { status: "paid" })]), code("invalid-status"));
+  await ok(commit(db, B, [up(path, { status: "confirmed" })]));
+  await ok(commit(db, B, [up(path, { status: "delivered" })]));
+  await assert.rejects(commit(db, B, [up(path, { status: "new" })]), code("invalid-status"));
+  // السلة: نسخة طبق الأصل فقط، ثم استرجاع كما كانت
+  const item = await get(db, B, path);
+  const bin = (it) => set(`stores/b/trash/orders_${id}`, { kind: "orders", ref: id, item: it, deletedAt: ts });
+  await no(commit(db, B, [bin({ ...item, total: 999999 }), del(path)]));
+  await no(commit(db, B, [bin(item)]));
+  await ok(commit(db, B, [bin(item), del(path)]));
+  await no(commit(db, B, [up(`stores/b/trash/orders_${id}`, { item: { ...item, total: 7 } })]));
+  await no(commit(db, B, [set(path, { ...item, total: 7 }), del(`stores/b/trash/orders_${id}`)]));
+  await no(commit(db, B, [set(path, item)]));
+  await ok(commit(db, B, [set(path, item), del(`stores/b/trash/orders_${id}`)]));
+}
+
+// ترقيم الصفحات: طلبيتان بنفس الوقت لا تضيع إحداهما
+{
+  for (let i = 0; i < 7; i++) raw.prepare("INSERT INTO docs VALUES (?, 'stores/c/orders', ?)").run(`stores/c/orders/p${i}`, JSON.stringify({ createdAt: i < 5 ? 1000 : 2000 }));
+  const C = { uid: "c", emailVerified: true }, seen = [];
+  let after;
+  for (;;) {
+    const page = await list(db, C, "stores/c/orders", { order: ["createdAt", "desc"], limit: 2, ...(after && { after }) });
+    if (!page.length) break;
+    seen.push(...page.map((o) => o.id));
+    after = [page.at(-1).data.createdAt, page.at(-1).id];
+  }
+  assert.deepEqual(seen, ["p6", "p5", "p4", "p3", "p2", "p1", "p0"]);
+  raw.prepare("DELETE FROM docs WHERE col = 'stores/c/orders'").run();
+  console.log("القسائم والعروض وحماية الطلبيات والترقيم ✅");
+}
+
+// التتبع والمزامنة و Webhook بردود وهمية
+{
+  const { track, french } = await import("../lib/track.mjs");
+  const { handleTrack, handleWebhook, syncDue, trackingsIn } = await import("../lib/sync.mjs");
+  const { report } = await import("../lib/report.js");
+  let reply, calls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("accounts:lookup")) return Response.json({ users: [{ localId: "s", emailVerified: true }] });
+    calls++;
+    return reply(String(url));
+  };
+  assert.equal(french("Livré"), "delivered");
+  assert.equal(french("Sorti en livraison"), "shipping");
+  assert.equal(french("Retourné au vendeur"), "returned");
+  assert.equal(french("En préparation"), null);
+  assert.equal(french("كلام غير معروف"), null);
+
+  const k = { id: "i", token: "t" };
+  reply = () => Response.json({ data: [{ date_status: "2025-11-23 09:15:00", status: "Sorti en livraison", center_name: "Bab Ezzouar" }, { date_status: "2025-11-21 10:00:00", status: "En préparation" }] });
+  assert.deepEqual([(await track("Yalidine", k, "y")).status, (await track("Yalidine", k, "y")).place], ["shipping", "Bab Ezzouar"]);
+  reply = () => Response.json({ N1: { activity: [{ event_key: "upload", date: "2026-10-20 10:00:00" }, { event_key: "livre", event: "Delivered", date: "2026-10-21 16:20:00" }, { event_key: "mise_a_jour", date: "2026-10-22 10:00:00" }] } });
+  assert.equal((await track("NOEST", k, "N1")).status, "delivered");
+  reply = () => Response.json({ currentStation: "Oran", activity: [{ date: "2025-10-20", time: "16:20:00", status: "return_in_transit" }, { date: "2025-10-20", time: "11:45:00", status: "attempt_delivery" }] });
+  const eco = await track("DHD", k, "E1");
+  assert.deepEqual([eco.status, eco.place], ["returned", "Oran"]);
+  reply = () => Response.json({ Colis: [{ Tracking: "Z1", Situation: "Livré", Wilaya: "Alger" }] });
+  assert.equal((await track("ZR Express", k, "Z1")).status, "delivered");
+  reply = () => Response.json({ list: { results: [{ display_id: "M1", status: 41, commune_name: "Alger Centre" }] } });
+  assert.equal((await track("Maystro", k, "M1")).status, "delivered");
+
+  const S = { uid: "s", emailVerified: true };
+  raw.prepare("INSERT INTO docs VALUES ('stores/s/private/couriers', 'stores/s/private', ?)").run(JSON.stringify({ Yalidine: k }));
+  const token = "a".repeat(32), secret = "shh";
+  await ok(commit(db, S, [set("stores/s/private/webhook", { token, secret })]));
+  const add = (id, status) => raw.prepare("INSERT INTO docs VALUES (?, 'stores/s/orders', ?)").run(`stores/s/orders/${id}`,
+    JSON.stringify({ status, tracking: "yal-" + id, courier: "Yalidine", total: 1400, fee: 400, qty: 1, productId: "p", createdAt: Date.now() }));
+  const state = (id) => get(db, S, "stores/s/orders/" + id);
+  const say = (label) => { reply = () => Response.json({ data: [{ date_status: "2026-12-01 10:00:00", status: label }] }); };
+  const money = async () => report((await list(db, S, "stores/s/orders")).map((o) => ({ ...o.data, at: Date.now() })), [], { items: { p: { cost: 100 } } }, 30);
+  add("1", "shipping"); add("2", "shipping"); add("3", "cancelled");
+  say("Livré");
+  await syncDue({ DB: db });
+  assert.equal((await state("1")).status, "delivered");
+  assert.equal((await state("3")).status, "cancelled");
+  const before = await money();
+  assert.deepEqual([before.sales, before.net, before.pending], [2000, 1800, 0]);
+  calls = 0;
+  await syncDue({ DB: db });
+  assert.equal(calls, 0); // المسلّمة لا تُفحص ثانية
+  say("Retourné au vendeur");
+  const { apply } = await import("../lib/sync.mjs");
+  assert.equal(await apply(db, "stores/s/orders/1", "yal-1", { status: "returned", label: "", place: "" }, 1), false);
+  assert.deepEqual((await money()).sales, 2000);
+
+  const post = (body, headers = {}, t = token) => new Request("https://x/api/webhook/s/" + t, { method: "POST", headers, body });
+  const sign = async (body) => Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]), new TextEncoder().encode(body))), (b) => b.toString(16).padStart(2, "0")).join("");
+  const hook = async (req) => { const waits = []; const res = await handleWebhook(req, { DB: db }, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits); return res; };
+  add("4", "shipping");
+  const body = JSON.stringify({ events: [{ data: { tracking: "yal-4", status: "Livré" } }] });
+  assert.equal((await hook(post(body, {}, "b".repeat(32)))).status, 401);
+  assert.equal((await hook(post(body, { "x-yalidine-signature": "0".repeat(64) }))).status, 401);
+  // إشعار يدعي التسليم والشركة تقول "في الطريق": لا نصدق الإشعار
+  say("Sortie en livraison");
+  assert.equal((await hook(post(body))).status, 200);
+  assert.equal((await state("4")).status, "shipping");
+  say("Livré");
+  assert.equal((await hook(post(body, { "x-yalidine-signature": await sign(body) }))).status, 200);
+  assert.equal((await state("4")).status, "delivered");
+  calls = 0;
+  await hook(post(body));
+  assert.equal(calls, 0); // تكرار الإشعار لا يفعل شيئاً
+  const crc = await hook(new Request(`https://x/api/webhook/s/${token}?subscribe=1&crc_token=abc123`));
+  assert.equal(await crc.text(), "abc123");
+  assert.deepEqual([...trackingsIn({ a: [{ Tracking: "x" }, { display_id: 5 }] })], ["x", "5"]);
+
+  add("5", "confirmed");
+  say("Annulé");
+  const out = await (await handleTrack(new Request("https://x/api/track", { method: "POST", headers: { authorization: "Bearer tr" }, body: JSON.stringify({ id: "5" }) }), { DB: db })).json();
+  assert.equal(out.status, "cancelled");
+  add("6", "shipping");
+  reply = () => new Response("down", { status: 500 });
+  await syncDue({ DB: db });
+  assert.equal((await state("6")).status, "shipping");
+  console.log("التتبع والمزامنة و Webhook (بردود وهمية) ✅");
+}
+
+// خريطة الموقع وعناوين المتاجر
+{
+  const { sitemapXml, pageMeta } = await import("../lib/seo.mjs");
+  const xml = await sitemapXml(db);
+  assert.match(xml, /homezezylife\.comni\.site\/s\/shop-b<\/loc>/);
+  assert.match(xml, /\/s\/shop-b\/p\/v<\/loc>/);
+  assert.ok(!xml.includes("dashboard"));
+  const meta = await pageMeta(db, "/s/shop-b/p/v");
+  assert.match(meta.title, /homez ezy life$/);
+  assert.equal(meta.url, "https://homezezylife.comni.site/s/shop-b/p/v");
+  assert.equal(await pageMeta(db, "/s/nothing-here"), null);
+  console.log("SEO ✅");
+}

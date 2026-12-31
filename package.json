@@ -4,7 +4,8 @@
   "scripts": {
     "prebuild": "node prebuild.mjs",
     "build": "next build",
-    "start": "next start"
+    "start": "npm run build && wrangler dev",
+    "test": "node d1/test.mjs"
   },
   "dependencies": {
     "next": "^16.4.1",

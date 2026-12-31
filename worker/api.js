@@ -5,9 +5,13 @@ import { handleShip } from "../lib/ship.mjs";
 import { cleanup } from "../lib/db/core.mjs";
 import { removeImages } from "../lib/db/images.mjs";
 import { handleTelegram, notify } from "../lib/notify.mjs";
+import { handleTrack, handleWebhook, syncDue } from "../lib/sync.mjs";
+import { sitemap, storeHtml } from "../lib/seo.mjs";
 
 export default {
-  async scheduled(_event, env) {
+  async scheduled(event, env) {
+    // كل 5 دقائق: حالة الطرود من الشركات
+    if (event.cron === "*/5 * * * *") return syncDue(env);
     // كل ساعة: المحذوفات المنتهية ثم صورها
     await cleanup(env.DB);
     await removeImages(env);
@@ -15,6 +19,13 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
+    if (pathname.startsWith("/api/webhook/")) return handleWebhook(request, env, ctx);
+    if (pathname === "/sitemap.xml") return sitemap(env);
+    if (pathname.startsWith("/s/")) return storeHtml(request, env);
+    if (pathname === "/api/track") {
+      if (request.method !== "POST") return new Response(null, { status: 405 });
+      return handleTrack(request, env);
+    }
     if (pathname === "/api/db" || pathname === "/api/ship" || pathname === "/api/telegram") {
       if (request.method !== "POST") return new Response(null, { status: 405 });
       if (pathname === "/api/telegram") return handleTelegram(request, env);

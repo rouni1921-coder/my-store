@@ -7,7 +7,13 @@ import { diff } from "../lib/diff";
 import { readCache, writeCache } from "../lib/cache";
 import Skeleton from "./Skeleton";
 
-const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "", video: "" };
+const empty = { name: "", price: "", sale: "", description: "", image: "", type: "physical", bump: "", bumpPrice: "", video: "", colors: "", sizes: "", offers: "" };
+
+// "أحمر، أزرق" ⇐⇒ ["أحمر","أزرق"]
+const toList = (text) => [...new Set(String(text || "").split(/[,،\n]/).map((x) => x.trim().slice(0, 30)).filter(Boolean))];
+// "2=3500، 3=5000" = قطعتان بـ 3500 وثلاث بـ 5000
+const toOffers = (text) => toList(text).map((x) => x.match(/^(\d+)\s*[=:]\s*(\d+)$/)).map((m) => m && { qty: Number(m[1]), price: Number(m[2]) });
+const toForm = (p) => ({ ...empty, ...p, colors: (p.colors || []).join("، "), sizes: (p.sizes || []).join("، "), offers: (p.offers || []).map((o) => `${o.qty}=${o.price}`).join("، ") });
 
 export default function Products({ uid }) {
   const cacheKey = uid + ":products";
@@ -49,7 +55,10 @@ export default function Products({ uid }) {
       name: form.name.trim(), price: Number(form.price), sale: Number(form.sale || 0),
       description: form.description.trim(), image: form.image, type: form.type, video: (form.video || "").trim(),
       bump: form.bump || "", bumpPrice: form.bump ? Number(form.bumpPrice) : 0,
+      colors: toList(form.colors), sizes: toList(form.sizes), offers: toOffers(form.offers),
     };
+    if (data.offers.some((o) => !o || o.qty < 2 || o.qty > 10 || o.price < 1) || new Set(data.offers.map((o) => o.qty)).size !== data.offers.length)
+      return setError("عروض الكمية تُكتب هكذا: 2=3500، 3=5000 (الكمية من 2 إلى 10)");
     if (data.sale >= data.price) return setError("سعر التخفيض يجب أن يكون أقل من السعر");
     try {
       if (editing) {
@@ -102,6 +111,9 @@ export default function Products({ uid }) {
           <input className="input" name="price" type="number" min="1" step="1" required placeholder="السعر دج" value={form.price} onChange={change} />
           <input className="input" name="sale" type="number" min="0" step="1" placeholder="بعد التخفيض" value={form.sale || ""} onChange={change} />
         </div>
+        <input className="input" name="colors" maxLength={600} placeholder="الألوان (اختياري): أحمر، أزرق" value={form.colors} onChange={change} />
+        <input className="input" name="sizes" maxLength={600} placeholder="المقاسات (اختياري): S، M، L" value={form.sizes} onChange={change} />
+        <input className="input" name="offers" maxLength={200} placeholder="عروض الكمية (اختياري): 2=3500، 3=5000" value={form.offers} onChange={change} />
         <textarea className="input" name="description" maxLength={2000} rows={3} placeholder="الوصف" value={form.description} onChange={change} />
         <label className="btn2 block cursor-pointer">
           {uploading ? "جارٍ رفع الصورة..." : form.image ? "تغيير الصورة" : "رفع صورة من الهاتف"}
@@ -142,7 +154,7 @@ export default function Products({ uid }) {
             <p data-raw className="truncate font-bold">{p.name}</p>
             <p className="text-violet-700">{p.sale || p.price} دج</p>
           </div>
-          <button className="btn2" onClick={() => { const { id, ...fields } = p; original.current = fields; setForm({ ...empty, ...p }); setEditing(p.id); scrollTo(0, 0); }}>تعديل</button>
+          <button className="btn2" onClick={() => { const { id, ...fields } = p; original.current = fields; setForm(toForm(p)); setEditing(p.id); scrollTo(0, 0); }}>تعديل</button>
           <button className="btn2 text-red-600" onClick={() => remove(p.id)}>حذف</button>
         </div>
       ))}

@@ -32,3 +32,9 @@ jobs:
           code=$(curl -s -o /tmp/b -w "%{http_code}" "http://127.0.0.1:8787/api/store?slug=none"); echo "store api $code"; [ "$code" = 200 ] || { cat /tmp/b /tmp/dev.log; exit 1; }
           # حماية الطلبيات واختبار الضغط على سيرفر وقاعدة D1 محليين
           node d1/load.mjs || { cat /tmp/dev.log; exit 1; }
+          # خريطة الموقع، عنوان صفحة المتجر، و Webhook بلا رابط سري مرفوض
+          curl -s http://127.0.0.1:8787/sitemap.xml | tee /tmp/b | grep -q "/s/load</loc>" || { cat /tmp/b /tmp/dev.log; exit 1; }
+          curl -s http://127.0.0.1:8787/s/load > /tmp/b; grep -q "<title>load | homez ezy life</title>" /tmp/b || { head -c 2000 /tmp/b; cat /tmp/dev.log; exit 1; }
+          echo "sitemap + meta ok"
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -d '{}' http://127.0.0.1:8787/api/webhook/load/00000000000000000000000000000000); echo "bad webhook $code"; [ "$code" = 401 ] || { cat /tmp/dev.log; exit 1; }
+          code=$(curl -s -o /tmp/b -w "%{http_code}" -X POST -d '{"id":"x"}' http://127.0.0.1:8787/api/track); echo "track $code $(cat /tmp/b)"; [ "$code" = 200 ] || { cat /tmp/dev.log; exit 1; }

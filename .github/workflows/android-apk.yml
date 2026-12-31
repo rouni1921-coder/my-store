@@ -31,7 +31,9 @@ jobs:
           KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: gradle -p android assembleRouniRelease --no-daemon
-      - run: cp android/app/build/outputs/apk/rouni/release/app-rouni-release.apk RouniShop.apk
-      - run: gh release create "app-$GITHUB_RUN_NUMBER" RouniShop.apk --title "homez ezy life (أندرويد)" --notes "حمّل ملف RouniShop.apk وثبته على هاتف أندرويد"
+      - run: cp android/app/build/outputs/apk/rouni/release/app-rouni-release.apk HomezEzyLife.apk
+      # نفس الملف بالاسم القديم حتى لا تنكسر الروابط السابقة
+      - run: cp HomezEzyLife.apk RouniShop.apk
+      - run: gh release create "app-$GITHUB_RUN_NUMBER" HomezEzyLife.apk RouniShop.apk --title "homez ezy life (أندرويد)" --notes "حمّل ملف HomezEzyLife.apk وثبته على هاتف أندرويد"
         env:
           GH_TOKEN: ${{ github.token }}

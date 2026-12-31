@@ -4,6 +4,7 @@ import { db, doc, mergeDoc } from "../lib/data";
 import { couriers, isLinked, top } from "../lib/couriers.mjs";
 import { callShip, loadCouriers } from "../lib/shipOrder";
 import Skeleton from "./Skeleton";
+import Webhook from "./Webhook";
 import { diff } from "../lib/diff";
 import { useReturn } from "../lib/useReturn";
 
@@ -115,6 +116,8 @@ export default function Couriers({ uid }) {
           </button>
         );
       })}
+
+      <Webhook uid={uid} />
 
       {sheet && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={close}>
