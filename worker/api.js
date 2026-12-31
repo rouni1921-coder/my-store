@@ -4,6 +4,7 @@ import { storePage } from "../lib/db/store.mjs";
 import { handleShip } from "../lib/ship.mjs";
 import { cleanup } from "../lib/db/core.mjs";
 import { removeImages } from "../lib/db/images.mjs";
+import { handleTelegram, notify } from "../lib/notify.mjs";
 
 export default {
   async scheduled(_event, env) {
@@ -14,9 +15,11 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
-    if (pathname === "/api/db" || pathname === "/api/ship") {
+    if (pathname === "/api/db" || pathname === "/api/ship" || pathname === "/api/telegram") {
       if (request.method !== "POST") return new Response(null, { status: 405 });
-      return pathname === "/api/db" ? handleDb(request, () => env.DB) : handleShip(request);
+      if (pathname === "/api/telegram") return handleTelegram(request, env);
+      if (pathname === "/api/ship") return handleShip(request);
+      return handleDb(request, () => env.DB, (events) => ctx.waitUntil(notify(env, events)));
     }
     if (pathname === "/api/store") {
       const cache = globalThis.caches?.default;

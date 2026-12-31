@@ -76,7 +76,7 @@ export default function Orders({ uid, store, search }) {
     }
     // الإرسال التلقائي عند التأكيد
     const auto = keys._auto;
-    if (status !== "confirmed" || !auto?.on || !auto.courier || order.tracking || order.sending || order.type === "digital") return;
+    if (status !== "confirmed" || order.suspicious || !auto?.on || !auto.courier || order.tracking || order.sending || order.type === "digital") return;
     const note = (text) => setNotes((n) => ({ ...n, [id]: text }));
     note("جارٍ الإرسال إلى " + auto.courier + "...");
     try {
@@ -117,6 +117,7 @@ export default function Orders({ uid, store, search }) {
             <p data-raw className="font-bold">{o.name}</p>
             <p className="font-bold text-violet-700">{o.total} دج</p>
           </div>
+          {o.suspicious && <p className="rounded-lg bg-red-100 p-2 text-sm font-bold text-red-700">⚠️ مشبوهة: محاولات متكررة، تأكد قبل الإرسال</p>}
           <p className="text-sm">{o.productName} × {o.qty}{o.bumpName ? ` + ${o.bumpName}` : ""}</p>
           <p className="text-sm text-slate-600">
             {types[o.type]}{o.wilaya ? ` · ${wilayas[o.wilaya - 1]?.name} · ${o.commune}` : ""}

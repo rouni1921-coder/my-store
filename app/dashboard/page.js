@@ -58,6 +58,7 @@ export default function Dashboard() {
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState("");
   const [count, setCount] = useState(null);
+  const [suspects, setSuspects] = useState(0);
   const [logo, setLogo] = useState("");
 
   const uid = user?.uid;
@@ -67,6 +68,8 @@ export default function Dashboard() {
     setLogo((l) => l || readCache(uid + ":logo") || "");
     if (tab === "home" || tab === "orders") getCountFromServer(query(collection(db, "stores", uid, "orders"), where("status", "==", "new")))
       .then((s) => { writeCache(uid + ":new", s.data().count); setCount(s.data().count); }).catch(() => {});
+    if (tab === "home" || tab === "orders") getCountFromServer(query(collection(db, "stores", uid, "orders"), where("status", "==", "new"), where("suspicious", "==", true)))
+      .then((s) => setSuspects(s.data().count)).catch(() => {});
     if (tab === "home") getDoc(doc(db, "stores", uid, "config", "design"))
       .then((s) => { writeCache(uid + ":logo", s.data()?.logo || ""); setLogo(s.data()?.logo || ""); }).catch(() => {});
   }, [uid, tab]);
@@ -184,6 +187,11 @@ export default function Dashboard() {
         <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
       )}
       <main className="mx-auto max-w-5xl p-4 pb-32">
+        {suspects > 0 && (
+          <button className="mb-3 w-full rounded-xl bg-red-100 p-3 font-bold text-red-700" onClick={() => { setSearch(""); go("orders"); }}>
+            ⚠️ {suspects} طلبية مشبوهة (محاولات متكررة)
+          </button>
+        )}
         {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
         <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
         <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>

@@ -136,6 +136,46 @@ await cleanup(db, Date.now() + CART_MS + TRASH_MS);
 assert.equal(n("orderLocks") + n("stores/%/history") + n("stores/%/carts") + n("stores/%/trash"), 0);
 assert.equal(n("stores/a/orders"), orders);
 
+// محاولات متكررة: 4 في أقل من 5 دقائق
+{
+  const T = Date.now() + 3600000;
+  const items = () => [set("stores/b/products/p1", product), set("stores/b/config/rates", { home: { 16: 400 }, desk: {} })];
+  await ok(commit(db, B, items(), T));
+  const make = (id, ph) => [set(`orderLocks/b_${ph}`, { at: ts }), set(`stores/b/orders/${id}`, { ...order, phone: ph })];
+  // نفس الرقم: الأولى تُحفظ والباقي مرفوض، وتنبيه واحد
+  const events = [];
+  const same = "0550000001";
+  await ok(commit(db, null, make("s1", same), T, { events }));
+  for (let i = 2; i <= 5; i++) await no(commit(db, null, make("s" + i, same), T + i, { events }));
+  assert.equal(events.filter((e) => e.type === "burst").length, 1);
+  assert.equal(events.filter((e) => e.type === "order").length, 1);
+  assert.equal((await get(db, B, "stores/b/orders/s1")).suspicious, true);
+  // نفس الجهاز بأرقام مختلفة: ثلاثة تُحفظ والرابعة لا
+  const later = T + 20 * 60000, seen = [];
+  const from = (i) => commit(db, null, make("d" + i, "066000000" + i), later + i, { device: "dev1", events: seen });
+  for (let i = 1; i <= 3; i++) await ok(from(i));
+  assert.equal(seen.filter((e) => e.type === "burst").length, 0);
+  await no(from(4));
+  assert.equal(await get(db, B, "stores/b/orders/d4"), null);
+  assert.equal((await get(db, B, "stores/b/orders/d1")).suspicious, true);
+  assert.equal(seen.filter((e) => e.type === "burst").length, 1);
+  assert.equal(await count(db, B, "stores/b/orders", { where: [["status", "==", "new"], ["suspicious", "==", true]] }), 4);
+  // بعد 5 دقائق يعود عادياً، وزبون آخر لا يتأثر
+  await ok(commit(db, null, make("d5", "0660000005"), later + 6 * 60000, { device: "dev1" }));
+  assert.equal((await get(db, B, "stores/b/orders/d5")).suspicious, undefined);
+
+  const { clientIp } = await import("../lib/db/client.mjs");
+  const req = (h) => new Request("https://x.dz", { headers: h });
+  assert.equal(clientIp(req({ "cf-connecting-ip": "1.1.1.1", "x-forwarded-for": "9.9.9.9" })), "1.1.1.1");
+  assert.equal(clientIp(req({ "cf-connecting-ip": "2a06:98c0:3600::103", "x-client-ip": "2.2.2.2" })), "2.2.2.2");
+  assert.equal(clientIp(req({ "cf-connecting-ip": "2a06:98c0:3600::103" })), "");
+
+  const { sheetRow, SHEET_URL } = await import("../lib/notify.mjs");
+  assert.equal(sheetRow("x", { ...order, name: "=1+1", createdAt: T })[1], "'=1+1");
+  assert.ok(SHEET_URL.test("https://script.google.com/macros/s/" + "A".repeat(60) + "/exec"));
+  assert.ok(!SHEET_URL.test("https://evil.dz/macros/s/" + "A".repeat(60) + "/exec"));
+}
+
 console.log("كل اختبارات الصلاحيات نجحت ✅");
 
 // صور Cloudinary: لا تُمسح إلا إذا لم تبق مستعملة

@@ -9,6 +9,7 @@ import { wilayas } from "../lib/wilayas";
 import { useDoc } from "../lib/useDoc";
 import Delivery from "./Delivery";
 import DrawerSettings from "./DrawerSettings";
+import Integrations from "./Integrations";
 
 function Info({ uid, store, setStore }) {
   const [form, setForm] = useState({ name: store.name, phone: store.phone, wilaya: store.wilaya });
@@ -84,6 +85,7 @@ const cards = [
   ["design", "المتجر", "design", "تصميم المتجر", "اللوغو والألوان وصورة الغلاف", null],
   ["rates", "التوصيل", "couriers", "أسعار الشحن والتوصيل", "أسعار المنزل والمكتب لكل ولاية", ({ uid }) => <Delivery uid={uid} />],
   ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "أشهر 10 شركات والإرسال التلقائي", null],
+  ["integrations", "التوصيل", "link", "تيليغرام وجوجل شيت", "تنبيهات فورية ونسخ الطلبيات إلى جدولك", Integrations],
   ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "بيكسل فيسبوك وتيك توك", Pixels],
   ["coupons", "التسويق", "coupons", "القسائم والتخفيضات", "أكواد التخفيض للزبائن", null],
   ["pages", "التسويق", "pages", "صفحات الهبوط", "صفحة خاصة لكل منتج", null],

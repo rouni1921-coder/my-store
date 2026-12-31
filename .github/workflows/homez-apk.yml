@@ -18,12 +18,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      # مفتاح توقيع مؤقت لكل بناء (لا يُحفظ)
+      # مفتاح توقيع ثابت من أسرار GitHub، حتى يتثبت التحديث فوق النسخة القديمة
       - run: |
+          if [ -z "$KEY_B64" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::أضف السرين ANDROID_KEYSTORE_BASE64 و ANDROID_KEYSTORE_PASSWORD"; exit 1
+          fi
+          echo "$KEY_B64" | base64 -di > "$RUNNER_TEMP/rouni.jks"
+          keytool -list -keystore "$RUNNER_TEMP/rouni.jks" -storepass "$KEY_PASS" -alias rouni > /dev/null
           echo "KEYSTORE=$RUNNER_TEMP/rouni.jks" >> "$GITHUB_ENV"
-          PASS=$(openssl rand -hex 16)
-          echo "KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/rouni.jks" -storepass "$PASS" -keypass "$PASS" -alias rouni -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Rouni Shop, C=DZ"
+          echo "KEYSTORE_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+        env:
+          KEY_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEY_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: gradle -p android assembleHomezRelease --no-daemon
       - run: cp android/app/build/outputs/apk/homez/release/app-homez-release.apk homez.apk
       - run: gh release create "homez-$GITHUB_RUN_NUMBER" --latest=false homez.apk --title "homez ezy life (أندرويد)" --notes "حمّل ملف homez.apk وثبته على هاتف أندرويد"
