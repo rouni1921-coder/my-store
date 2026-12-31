@@ -107,6 +107,16 @@ const create = (path, data) => ({ type: "create", path, data });
 await ok(commit(db, A, [create("stores/a/coupons/ABC", { percent: 10, active: true })]));
 await assert.rejects(commit(db, A, [create("stores/a/coupons/ABC", { percent: 50, active: true })]), { code: "already-exists" });
 
+// كود الخصم: السيرفر يحسب الخصم ولا يصدق المتصفح
+{
+  const buyC = (id, extra) => commit(db, null, [set(`stores/a/orders/${id}`, { ...order, phone: "0660000099", coupon: "ABC", discount: 200, total: 2200, ...extra })]);
+  await no(buyC("cp0", { discount: 500, total: 1900 }));
+  await no(buyC("cp0", { coupon: "NOPE" }));
+  await ok(buyC("cp1", {}));
+  await ok(commit(db, A, [up("stores/a/coupons/ABC", { active: false })]));
+  await no(buyC("cp2", {}));
+}
+
 // السعر القديم مقبول 10 دقائق فقط
 await ok(commit(db, A, [set("stores/a/products/q", product)]));
 const oldOrder = (phone, extra) => [set(`orderLocks/a_${phone}`, { at: ts }), set(`stores/a/orders/n${phone}`, {
