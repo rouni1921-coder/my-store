@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { db, collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "../lib/data";
 import { wilayas } from "../lib/wilayas";
 import { loadCommunes } from "../lib/communes";
-import { startPixel, startTikTok, track } from "../lib/pixel";
+import { keepClickIds, startPixel, startSnap, startTikTok, track } from "../lib/pixel";
 import { cdn } from "../lib/image";
 import VideoPlayer from "./VideoPlayer";
 import { validPhone } from "../lib/phone.mjs";
@@ -27,7 +27,9 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
 
   const unitPrice = product.sale || product.price;
   const qty = Number(form.qty);
-  const fee = digital ? 0 : data.rates[form.type][form.wilaya];
+  const rate = digital ? 0 : data.rates[form.type][form.wilaya];
+  const free = !digital && offerFor(product.offers, qty)?.free === true; // توصيل مجاني مع العرض
+  const fee = free && rate !== undefined ? 0 : rate;
   const [code, setCode] = useState("");
   const [coupon, setCoupon] = useState(null);
   const [couponMessage, setCouponMessage] = useState("");
@@ -39,8 +41,17 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
   useEffect(() => {
     startPixel(data.pixels.facebook);
     startTikTok(data.pixels.tiktok);
+    startSnap(data.pixels.snap);
+    keepClickIds();
     track("ViewContent", { value: unitPrice, currency: "DZD" });
   }, [product.id]);
+
+  // حفظ الرقم مباشرة بعد اكتماله، حتى لو أغلق الزبون الصفحة وهو في الخانة
+  useEffect(() => {
+    if (!validPhone(form.phone.trim()) || sending.current) return;
+    const timer = setTimeout(saveCart, 800);
+    return () => clearTimeout(timer);
+  }, [form.phone]);
 
   async function applyCoupon() {
     setCoupon(null);
@@ -53,10 +64,10 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
     setCouponMessage("تم تطبيق تخفيض " + (amount ? amount + " دج" : percent + "%") + " ✅");
   }
 
-  // حفظ السلة عند مغادرة خانة الهاتف
+  // حفظ السلة المتروكة
   function saveCart() {
     const phone = form.phone.trim();
-    if (!validPhone(phone)) return;
+    if (!validPhone(phone) || sending.current) return;
     const key = phone + form.name.trim();
     if (saved.current === key) return;
     saved.current = key;
@@ -78,9 +89,11 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
     try {
       const batch = writeBatch(db);
       batch.set(doc(db, "orderLocks", data.uid + "_" + phone), { at: serverTimestamp() });
-      batch.set(doc(collection(db, "stores", data.uid, "orders")), {
+      const orderRef = doc(collection(db, "stores", data.uid, "orders"));
+      batch.set(orderRef, {
         productId: product.id, productName: product.name, qty, unitPrice, fee, total,
         coupon: coupon?.id || "", discount,
+        ...(free && { freeFee: rate }),
         ...(product.colors?.length && { color: form.color }),
         ...(product.sizes?.length && { size: form.size }),
         ...(bumpPrice > 0 && { bumpName: extra.name, bumpPrice }),
@@ -91,7 +104,7 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
       });
       batch.delete(doc(db, "stores", data.uid, "carts", phone));
       await batch.commit();
-      track("Purchase", { value: total, currency: "DZD" });
+      track("Purchase", { value: total, currency: "DZD" }, orderRef.id, { facebook: data.pixels.fbOnConfirm, tiktok: data.pixels.ttOnConfirm });
       setDone(true);
     } catch (err) {
       setError(err.code === "too-many" ? "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة."
@@ -155,7 +168,7 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
           </select>
         ))}
         <select className="input" name="qty" value={form.qty} onChange={change}>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>الكمية: {n}{offerFor(product.offers, n) ? ` · عرض ${offerFor(product.offers, n).price} دج` : ""}</option>)}
+          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>الكمية: {n}{offerFor(product.offers, n) ? ` · عرض ${offerFor(product.offers, n).price} دج${offerFor(product.offers, n).free && !digital ? " + توصيل مجاني" : ""}` : ""}</option>)}
         </select>
         <div className="flex gap-2">
           <input className="input" dir="ltr" maxLength={20} placeholder="رمز القسيمة" value={code} onChange={(e) => { setCode(e.target.value); setCoupon(null); setCouponMessage(""); }} />
@@ -173,7 +186,7 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
           <p>المنتج: {subtotal} دج</p>
           {discount > 0 && <p>التخفيض: -{discount} دج</p>}
           {bumpPrice > 0 && <p>{extra.name}: {bumpPrice} دج</p>}
-          {!digital && <p>التوصيل: {!form.wilaya ? "اختر الولاية" : fee === undefined ? "غير متاح" : fee + " دج"}</p>}
+          {!digital && <p>التوصيل: {!form.wilaya ? "اختر الولاية" : fee === undefined ? "غير متاح" : free ? "مجاني 🎁" : fee + " دج"}</p>}
           <p className="text-lg font-black">المجموع: {total} دج</p>
         </div>
         {error && <p className="text-red-600">{error}</p>}

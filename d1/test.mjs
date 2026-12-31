@@ -520,3 +520,64 @@ console.log("الصور ✅");
   assert.equal(await pageMeta(db, "/s/nothing-here"), null);
   console.log("SEO ✅");
 }
+
+// التوصيل المجاني، CAPI، التغليف والإعلانات اليومية
+{
+  const { enqueue, flush, afterCommit, sha256 } = await import("../lib/capi.mjs");
+  const { report } = await import("../lib/report.js");
+  const C = { uid: "c", emailVerified: true };
+  await ok(commit(db, C, newStore("c", "shop-c")));
+  await ok(commit(db, C, [
+    set("stores/c/products/p1", { ...product, offers: [{ qty: 2, price: 1800, free: true }] }),
+    set("stores/c/config/rates", { home: { 16: 400 }, desk: {} }),
+    set("stores/c/config/pixels", { facebook: "1234567", tiktok: "ABCDEFGHIJ12" }),
+    set("stores/c/private/capi", { fbToken: "fb", ttToken: "tt", purchaseOn: "confirmed" }),
+  ]));
+  await no(commit(db, C, [set("stores/c/products/p2", { ...product, offers: [{ qty: 2, price: 1800, free: false }] })]));
+  const free = { ...order, total: 1800, fee: 0, freeFee: 400, phone: "0662222222" };
+  const send = (id, data, ip) => commit(db, null, [set("stores/c/orders/" + id, data)], Date.now(), { ip, device: "" });
+  await no(send("f0", { ...free, fee: 400, total: 2200, freeFee: undefined }, "h0")); // العرض مجاني: لا يدفع الزبون
+  await no(send("f0", { ...free, freeFee: 1 }, "h1"));
+  await no(send("f0", { ...free, qty: 1, total: 1000 }, "h2")); // لا توصيل مجاني بلا عرض
+  const events = [];
+  await ok(commit(db, null, [set("stores/c/orders/f1", free)], Date.now(), { ip: "h3", device: "", events }));
+
+  let sent = [], fail = false;
+  globalThis.fetch = async (url, init) => {
+    sent.push({ url: String(url), body: JSON.parse(init.body), headers: init.headers });
+    if (fail) return new Response('{"error":{"message":"bad token"}}', { status: 400 });
+    return new Response('{"code":0}', { status: 200 });
+  };
+  const queued = () => raw.prepare("SELECT count(*) AS n FROM docs WHERE col = 'capi'").get().n;
+  await afterCommit(db, { events, writes: [], user: null, meta: { ip: "1.2.3.4", ua: "UA", track: { url: "https://x/s/shop-c", fbp: "fb.1.1.1" } } });
+  assert.equal(queued(), 1);
+  assert.equal(sent.length, 0); // ينتظر التأكيد
+  await ok(commit(db, C, [up("stores/c/orders/f1", { status: "confirmed" })]));
+  fail = true;
+  await afterCommit(db, { events: [], writes: [up("stores/c/orders/f1", {})], user: C, meta: {} });
+  assert.equal(sent.length, 2);
+  assert.equal(queued(), 1); // فشل: يبقى لإعادة المحاولة
+  assert.equal((await get(db, C, "stores/c/private/capiStatus")).facebook.ok, false);
+  await no(get(db, null, "stores/c/private/capi"));
+  fail = false; sent = [];
+  await flush(db, "c"); // قبل موعد المحاولة
+  assert.equal(sent.length, 0);
+  await flush(db, undefined, Date.now() + 6 * 60000);
+  assert.equal(sent.length, 2);
+  assert.equal(queued(), 0);
+  const fb = sent.find((x) => x.url.includes("facebook")).body.data[0];
+  assert.deepEqual([fb.event_name, fb.event_id, fb.custom_data.value, fb.user_data.client_ip_address], ["Purchase", "f1", 1800, "1.2.3.4"]);
+  assert.equal(fb.user_data.ph[0], await sha256("213662222222"));
+  const tt = sent.find((x) => x.url.includes("tiktok"));
+  assert.equal(tt.headers["Access-Token"], "tt");
+  assert.equal(tt.body.data[0].event_id, "f1");
+  await flush(db, undefined, Date.now() + 60 * 60000);
+  assert.equal(sent.length, 2); // لا إعادة إرسال
+  await enqueue(db, { uid: "a", id: "none", order: free }); // متجر بلا مفاتيح
+  assert.equal(queued(), 0);
+
+  const rows = [{ ...free, status: "delivered", at: Date.now(), productId: "p1" }, { ...free, status: "returned", at: Date.now(), productId: "p1" }];
+  const r = report(rows, [{ id: "p1", name: "p" }], { items: { p1: { cost: 500 } }, packaging: 50, adsDaily: 100, ads: 9000, returnFee: 200 }, 7);
+  assert.deepEqual([r.sales, r.packaging, r.ads, r.net], [1400, 100, 700, 1400 - 1000 - 200 - 700 - 100]);
+  console.log("التوصيل المجاني و CAPI والربح ✅");
+}

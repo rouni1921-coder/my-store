@@ -132,7 +132,7 @@ export default function Reports({ uid, go }) {
       <div className="card" style={{ background: r.net < 0 ? "#fef2f2" : "#ecfdf5" }}>
         <p className="text-sm">{r.net < 0 ? "الخسارة الصافية" : "الربح الصافي"}</p>
         <p className="text-3xl font-black" style={{ color: r.net < 0 ? "#dc2626" : "#059669" }} dir="ltr">{dz(r.net)}</p>
-        <p className="text-xs text-slate-500">من الطلبيات المسلّمة، بعد سعر الشراء وخسائر الروتور والإعلانات.</p>
+        <p className="text-xs text-slate-500">من الطلبيات المسلّمة، بعد سعر الشراء والتغليف وخسائر الروتور والإعلانات.</p>
       </div>
       {r.missing > 0 && (
         <button className="w-full rounded-xl bg-amber-100 p-3 text-start text-sm" onClick={() => go("stock")}>
@@ -145,6 +145,7 @@ export default function Reports({ uid, go }) {
         {stat("سعر شراء المبيعات", dz(r.cost), "#475569")}
         {stat("خسائر الروتور", dz(r.returnLoss), "#dc2626")}
         {stat("مصاريف الإعلانات", dz(r.ads), "#475569")}
+        {stat("التغليف", dz(r.packaging), "#475569")}
         {stat("عدد الطلبيات", r.total, "#2563eb")}
       </div>
       <div className="card space-y-2"><p className="font-bold">منحنى المبيعات (مؤكدة ومسلّمة)</p><Line points={r.trend} /></div>

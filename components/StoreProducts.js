@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { db, collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "../lib/data";
 import { cdn } from "../lib/image";
-import { startPixel, startTikTok } from "../lib/pixel";
+import { keepClickIds, startPixel, startSnap, startTikTok } from "../lib/pixel";
 
 export default function StoreProducts({ store, first }) {
   const [list, setList] = useState(first);
@@ -15,6 +15,8 @@ export default function StoreProducts({ store, first }) {
   useEffect(() => {
     startPixel(store.pixels.facebook);
     startTikTok(store.pixels.tiktok);
+    startSnap(store.pixels.snap);
+    keepClickIds();
   }, []);
 
   // القراءة من القاعدة تحدث فقط عند البحث أو طلب المزيد

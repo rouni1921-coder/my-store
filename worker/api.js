@@ -6,12 +6,16 @@ import { cleanup } from "../lib/db/core.mjs";
 import { removeImages } from "../lib/db/images.mjs";
 import { handleTelegram, notify } from "../lib/notify.mjs";
 import { handleTrack, handleWebhook, syncDue } from "../lib/sync.mjs";
+import { afterCommit, flush } from "../lib/capi.mjs";
 import { sitemap, storeHtml } from "../lib/seo.mjs";
 
 export default {
   async scheduled(event, env) {
     // كل 5 دقائق: حالة الطرود من الشركات
-    if (event.cron === "*/5 * * * *") return syncDue(env);
+    if (event.cron === "*/5 * * * *") {
+      await syncDue(env);
+      return flush(env.DB); // أحداث تنتظر التأكيد أو إعادة المحاولة
+    }
     // كل ساعة: المحذوفات المنتهية ثم صورها
     await cleanup(env.DB);
     await removeImages(env);
@@ -30,7 +34,7 @@ export default {
       if (request.method !== "POST") return new Response(null, { status: 405 });
       if (pathname === "/api/telegram") return handleTelegram(request, env);
       if (pathname === "/api/ship") return handleShip(request);
-      return handleDb(request, () => env.DB, (events) => ctx.waitUntil(notify(env, events)));
+      return handleDb(request, () => env.DB, (events) => ctx.waitUntil(notify(env, events)), (done) => ctx.waitUntil(afterCommit(done.db, done)));
     }
     if (pathname === "/api/store") {
       const cache = globalThis.caches?.default;

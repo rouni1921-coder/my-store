@@ -11,6 +11,7 @@ import Delivery from "./Delivery";
 import DrawerSettings from "./DrawerSettings";
 import Integrations from "./Integrations";
 import Blocked from "./Blocked";
+import Pixels from "./Pixels";
 
 function Info({ uid, store, setStore }) {
   const [form, setForm] = useState({ name: store.name, phone: store.phone, wilaya: store.wilaya });
@@ -35,19 +36,6 @@ function Info({ uid, store, setStore }) {
       <select className="input" name="wilaya" value={form.wilaya} onChange={change}>
         {wilayas.map((w) => <option key={w.code} value={w.code}>{w.code} - {w.name}</option>)}
       </select>
-      {message && <p className="text-center">{message}</p>}
-      <button className="btn">حفظ</button>
-    </form>
-  );
-}
-
-function Pixels({ uid }) {
-  const { data, change, save, message } = useDoc(`stores/${uid}/config/pixels`, { facebook: "", tiktok: "" });
-  if (!data) return <p>{message || "جارٍ التحميل..."}</p>;
-  return (
-    <form onSubmit={save} className="space-y-3">
-      <input className="input" name="facebook" dir="ltr" inputMode="numeric" pattern="[0-9]{5,20}" placeholder="Facebook Pixel ID" value={data.facebook} onChange={change} />
-      <input className="input" name="tiktok" dir="ltr" pattern="[A-Za-z0-9]{10,40}" placeholder="TikTok Pixel ID" value={data.tiktok} onChange={change} />
       {message && <p className="text-center">{message}</p>}
       <button className="btn">حفظ</button>
     </form>
@@ -88,7 +76,7 @@ const cards = [
   ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "أشهر 10 شركات والإرسال التلقائي", null],
   ["blocked", "المتجر", "user", "الزبائن المحظورون", "قائمة الحظر وإلغاؤه", Blocked],
   ["integrations", "التوصيل", "link", "تيليغرام وجوجل شيت", "تنبيهات فورية ونسخ الطلبيات إلى جدولك", Integrations],
-  ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "بيكسل فيسبوك وتيك توك", Pixels],
+  ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "بيكسل فيسبوك وتيك توك وسناب شات", Pixels],
   ["coupons", "التسويق", "coupons", "القسائم والتخفيضات", "أكواد التخفيض للزبائن", null],
   ["pages", "التسويق", "pages", "صفحات الهبوط", "صفحة خاصة لكل منتج", null],
 ];

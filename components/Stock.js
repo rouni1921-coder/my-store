@@ -33,9 +33,11 @@ export default function Stock({ uid }) {
 
   return (
     <form onSubmit={save} className="space-y-3">
-      <div className="card flex gap-2">
+      <div className="card grid grid-cols-2 gap-2">
         {input("خسارة كل روتور (دج)", form.returnFee, (v) => setField("returnFee", v))}
-        {input("الإعلانات في الشهر (دج)", form.ads, (v) => setField("ads", v))}
+        {input("تغليف كل طرد (دج)", form.packaging, (v) => setField("packaging", v))}
+        {input("الإعلانات في اليوم (دج)", form.adsDaily, (v) => setField("adsDaily", v))}
+        {input("أو الإعلانات في الشهر (دج)", form.ads, (v) => setField("ads", v))}
       </div>
       {!data.products.length && <p className="text-center text-slate-500">أضف منتجاً أولاً.</p>}
       {data.products.map((p) => {
