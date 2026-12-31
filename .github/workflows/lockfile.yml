@@ -1,0 +1,22 @@
+name: Update package-lock
+on:
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/lockfile.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only
+      - run: |
+          git add package-lock.json
+          git diff --cached --quiet && exit 0
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Add package-lock.json"
+          git push
