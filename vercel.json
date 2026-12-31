@@ -1,0 +1,3 @@
+{
+  "redirects": [{ "source": "/:path*", "destination": "https://homezezylife.comni.site/:path*", "permanent": false }]
+}

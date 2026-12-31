@@ -90,7 +90,8 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
       setDone(true);
     } catch (err) {
       setError(err.code === "too-many" ? "محاولات كثيرة، انتظر قليلاً ثم أعد المحاولة."
-        : err.code === "daily-limit" ? "وصلت إلى الحد: طلبيتان في 24 ساعة. سنتصل بك بخصوص طلبك."
+        : err.code === "cooldown" ? "انتظر 30 ثانية ثم أعد المحاولة."
+        : err.code === "limit" ? "وصلت إلى حد الطلبات، سنتصل بك بخصوص طلباتك."
         : "تعذر إرسال الطلب، حدّث الصفحة وأعد المحاولة.");
       sending.current = false;
       setBusy(false);

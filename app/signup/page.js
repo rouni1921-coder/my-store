@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification } from "firebase/auth";
 import { auth } from "../../lib/firebase";
 import AuthShell, { PasswordInput, field, submitButton } from "../../components/AuthShell";
 import { authError } from "../../lib/authErrors";
@@ -19,7 +19,8 @@ export default function Signup() {
     setBusy(true);
     setError("");
     try {
-      await createUserWithEmailAndPassword(auth, email.trim(), password);
+      const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await sendEmailVerification(user).catch(() => {});
       router.push("/dashboard");
     } catch (err) {
       setError(authError(err));

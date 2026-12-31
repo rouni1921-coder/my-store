@@ -2,7 +2,7 @@ name: Check Cloudflare build
 on:
   push:
     branches: [main, cf-static]
-    paths: [d1/**, package.json, wrangler.jsonc, next.config.mjs, worker/**, lib/**, app/**, components/**, .github/workflows/cloudflare-check.yml]
+    paths: [d1/**, package.json, package-lock.json, wrangler.jsonc, next.config.mjs, worker/**, lib/**, app/**, components/**, .github/workflows/cloudflare-check.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,15 +14,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - run: node d1/test.mjs
       - run: npm run build
-      # نفس بناء Vercel للتأكد أنه لا ينكسر
-      - run: cp -r out /tmp/out-cf && VERCEL=1 npx next build && rm -rf out && cp -r /tmp/out-cf out
       - run: npx wrangler deploy --dry-run --outdir /tmp/out
       # تشغيل السيرفر محلياً والتأكد من الصلاحيات
       - run: |
-          npx wrangler d1 execute my-store-db --local --file=d1/schema.sql > /dev/null
+          npx wrangler d1 migrations apply my-store-db --local
           npx wrangler dev --port 8787 > /tmp/dev.log 2>&1 &
           sleep 10
           check() { code=$(curl -s -o /tmp/b -w "%{http_code}" -H "Content-Type: application/json" -d "$1" http://127.0.0.1:8787/api/db); echo "$1 -> $code"; [ "$code" = "$2" ] || { cat /tmp/b /tmp/dev.log; exit 1; }; }
@@ -32,3 +30,5 @@ jobs:
             code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787$p); echo "$p $code"; [ "$code" = 200 ] || { cat /tmp/dev.log; exit 1; }
           done
           code=$(curl -s -o /tmp/b -w "%{http_code}" "http://127.0.0.1:8787/api/store?slug=none"); echo "store api $code"; [ "$code" = 200 ] || { cat /tmp/b /tmp/dev.log; exit 1; }
+          # حماية الطلبيات واختبار الضغط على سيرفر وقاعدة D1 محليين
+          node d1/load.mjs || { cat /tmp/dev.log; exit 1; }

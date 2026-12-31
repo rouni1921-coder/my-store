@@ -89,9 +89,9 @@ export default function Orders({ uid, store, search }) {
   }
 
   async function block(o) {
-    if (!confirm("حظر هذا الزبون (الرقم والجهاز)؟")) return;
+    if (!confirm("حظر هذا الزبون (الرقم والجهاز وعنوان IP)؟")) return;
     try {
-      await setDoc(doc(db, "stores", uid, "blocked", o.phone), { phone: o.phone, name: o.name, devices: o.device ? [o.device] : [], at: Date.now() });
+      await setDoc(doc(db, "stores", uid, "blocked", o.phone), { phone: o.phone, name: o.name, devices: o.device ? [o.device] : [], ips: o.ip ? [o.ip] : [], at: Date.now() });
       setNotes((n) => ({ ...n, [o.id]: "تم الحظر. تجده في الإعدادات ← الزبائن المحظورون" }));
     } catch (e) {
       setError("تعذر الحظر: " + e.code);
@@ -142,7 +142,7 @@ export default function Orders({ uid, store, search }) {
             </select>
             <button className="btn2 shrink-0 text-red-600" onClick={() => remove(o.id)}>حذف</button>
           </div>
-          <button className="btn2 w-full text-red-600" onClick={() => block(o)}>حظر الزبون (الرقم + الجهاز)</button>
+          <button className="btn2 w-full text-red-600" onClick={() => block(o)}>حظر الزبون (الرقم + الجهاز + IP)</button>
         </div>
       ))}
       {more && <button className="btn2 w-full" onClick={() => load(list.at(-1))}>المزيد</button>}

@@ -2,9 +2,12 @@
 import { useEffect, useState } from "react";
 import { auth } from "../lib/firebase";
 import { useDoc } from "../lib/useDoc";
+import { db, doc, mergeDoc } from "../lib/data";
 
-const script = `function doPost(e) {
-  var row = JSON.parse(e.postData.contents).row;
+const script = (key) => `function doPost(e) {
+  var body = JSON.parse(e.postData.contents);
+  if (body.key !== "${key}") return ContentService.createTextOutput("denied");
+  var row = body.row;
   SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].appendRow(row);
   return ContentService.createTextOutput("ok");
 }`;
@@ -50,8 +53,14 @@ function Telegram() {
 }
 
 function Sheets({ uid }) {
-  const { data, change, save, message } = useDoc(`stores/${uid}/private/sheets`, { url: "" });
+  const { data, change, save, message } = useDoc(`stores/${uid}/private/sheets`, { url: "", key: "" });
   const [copied, setCopied] = useState(false);
+  // مفتاح سري خاص بهذا المتجر، يُحفظ فوراً لأنه مكتوب داخل السكربت
+  useEffect(() => {
+    if (!data || data.key) return;
+    const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    mergeDoc(doc(db, "stores", uid, "private", "sheets"), { key }).then(() => change({ target: { name: "key", value: key } })).catch(() => {});
+  }, [data?.key, !data]);
   if (!data) return <p>{message || "جارٍ التحميل..."}</p>;
   return (
     <form onSubmit={save} className="space-y-3">
@@ -62,8 +71,8 @@ function Sheets({ uid }) {
         <li>Deploy ثم New deployment ثم Web app. اختر Execute as: Me و Who has access: Anyone.</li>
         <li>انسخ الرابط الذي ينتهي بـ exec والصقه هنا.</li>
       </ol>
-      <pre dir="ltr" data-raw className="overflow-x-auto rounded-xl bg-slate-100 p-3 text-xs">{script}</pre>
-      <button type="button" className="btn2 w-full" onClick={() => navigator.clipboard.writeText(script).then(() => setCopied(true))}>{copied ? "تم النسخ ✅" : "نسخ الكود"}</button>
+      <pre dir="ltr" data-raw className="overflow-x-auto rounded-xl bg-slate-100 p-3 text-xs">{script(data.key)}</pre>
+      <button type="button" disabled={!data.key} className="btn2 w-full" onClick={() => navigator.clipboard.writeText(script(data.key)).then(() => setCopied(true))}>{copied ? "تم النسخ ✅" : "نسخ الكود"}</button>
       <input className="input" name="url" type="url" dir="ltr" pattern="https://script\.google\.com/.+/exec" placeholder="https://script.google.com/macros/s/.../exec" value={data.url} onChange={change} />
       {message && <p className="text-center">{message}</p>}
       <button className="btn">حفظ</button>

@@ -30,8 +30,6 @@ export default {
         const res = new Response(`{"data":${data}}`, { headers: {
           "Content-Type": "application/json",
           "Cache-Control": "public, max-age=0, s-maxage=60",
-          // Vercel يحفظ الرد دقيقة، فلا يصل زبائنه إلى السيرفر في كل زيارة
-          "Vercel-CDN-Cache-Control": "max-age=60",
         } });
         if (cache) ctx.waitUntil(cache.put(request, res.clone()));
         return res;

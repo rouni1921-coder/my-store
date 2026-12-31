@@ -27,6 +27,7 @@ import Subscription from "../../components/Subscription";
 import Trash from "../../components/Trash";
 import { clearCache, packOrder, readCache, writeCache } from "../../lib/cache";
 import Skeleton from "../../components/Skeleton";
+import VerifyEmail from "../../components/VerifyEmail";
 
 // نفس ترتيب القائمة المعتاد، والإضافات تحت الخط
 const sections = [
@@ -110,6 +111,7 @@ export default function Dashboard() {
   }), [router]);
 
   if (loading) return <div className="dash min-h-screen p-4"><Skeleton rows={5} /></div>;
+  if (user && !user.emailVerified) return <VerifyEmail user={user} />;
   if (error) return <p className="p-10 text-center text-red-600">{error}</p>;
   if (!store?.slug) return <StoreSetup user={user} store={store} onDone={setStore} />;
 

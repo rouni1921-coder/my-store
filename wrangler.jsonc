@@ -1,4 +1,4 @@
-// سيرفر قاعدة البيانات على Cloudflare (لا يؤثر على Vercel)
+// سيرفر قاعدة البيانات على Cloudflare
 {
   "name": "my-store",
   "main": "worker/api.js",

@@ -1,26 +1,32 @@
 // اختبار صلاحيات D1 على SQLite محلي: node d1/test.mjs
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import assert from "node:assert/strict";
-import { cleanup, commit, count, get, list, sold, ADMIN, CART_MS, TRASH_MS } from "../lib/db/core.mjs";
+import { cleanup, commit, count, get, list, sold, throttle, ADMIN, CART_MS, TRASH_MS } from "../lib/db/core.mjs";
 
 const raw = new DatabaseSync(":memory:");
-raw.exec(readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
+for (const f of readdirSync(new URL("./migrations/", import.meta.url)).sort())
+  raw.exec(readFileSync(new URL("./migrations/" + f, import.meta.url), "utf8"));
 const db = {
   prepare: (sql) => ({
-    bind: (...a) => ({
-      first: async () => raw.prepare(sql).get(...a) ?? null,
-      all: async () => ({ results: raw.prepare(sql).all(...a) }),
-      run: async () => ({ meta: { changes: Number(raw.prepare(sql).run(...a).changes) } }),
-    }),
+    bind: (...a) => {
+      const exec = () => ({ meta: { changes: Number(raw.prepare(sql).run(...a).changes) } });
+      return {
+        first: async () => raw.prepare(sql).get(...a) ?? null,
+        all: async () => ({ results: raw.prepare(sql).all(...a) }),
+        run: async () => exec(),
+        exec,
+      };
+    },
   }),
+  // مثل D1: الأوامر كلها في معاملة واحدة لا يدخل بينها طلب آخر
   batch: async (s) => {
     raw.exec("BEGIN");
-    try { for (const x of s) await x.run(); raw.exec("COMMIT"); } catch (e) { raw.exec("ROLLBACK"); throw e; }
+    try { const out = s.map((x) => x.exec()); raw.exec("COMMIT"); return out; } catch (e) { raw.exec("ROLLBACK"); throw e; }
   },
 };
 
-const A = { uid: "a" }, B = { uid: "b" }, admin = { uid: "z", email: ADMIN, emailVerified: true };
+const A = { uid: "a", emailVerified: true }, B = { uid: "b", emailVerified: true }, admin = { uid: "z", email: ADMIN, emailVerified: true };
 const fake = { uid: "y", email: ADMIN, emailVerified: false };
 const ok = (p) => p, no = (p) => assert.rejects(p);
 const set = (path, data) => ({ type: "set", path, data });
@@ -135,59 +141,131 @@ await cleanup(db, Date.now() + CART_MS + TRASH_MS);
 assert.equal(n("orderLocks") + n("stores/%/history") + n("stores/%/carts") + n("stores/%/trash"), 0);
 assert.equal(n("stores/a/orders"), orders);
 
+// حساب لم يؤكد بريده: لا يعدل ولا يرى بيانات الزبائن
+{
+  const un = { uid: "a", emailVerified: false }, code = (c) => (e) => e.code === c;
+  await assert.rejects(commit(db, un, [set("stores/a/products/u", product)]), code("email-unverified"));
+  await assert.rejects(commit(db, { uid: "new" }, newStore("new", "shop-new")), code("email-unverified"));
+  await assert.rejects(list(db, un, "stores/a/orders"), code("permission-denied"));
+  await assert.rejects(list(db, un, "stores/a/carts"), code("permission-denied"));
+  await assert.rejects(get(db, un, "stores/a/private/couriers"), code("permission-denied"));
+  await assert.rejects(count(db, un, "stores/a/orders"), code("permission-denied"));
+  await assert.rejects(sold(db, un, "stores/a/orders"), code("permission-denied"));
+  assert.ok(await get(db, un, "slugs/shop-a"));
+}
+
 // الحماية من الطلبات الوهمية
 {
   const { validPhone } = await import("../lib/phone.mjs");
   for (const bad of ["0555555555", "0612345678", "0798765432", "0412345679", "066123456"]) assert.equal(validPhone(bad), false, bad);
   for (const good of ["0661728394", "0550000001", "0770123987"]) assert.equal(validPhone(good), true, good);
 
-  const T = Date.now() + 3600000, H = 3600000;
+  let T = Date.now() + 3600000;
+  const S = 1000, MIN = 60 * S, H = 60 * MIN;
   await ok(commit(db, B, [set("stores/b/products/p1", product), set("stores/b/config/rates", { home: { 16: 400 }, desk: {} })], T));
   const events = [];
   const send = (id, ph, at, who = {}, name = "n") => commit(db, null, [set(`orderLocks/b_${ph}`, { at: ts }), set(`stores/b/orders/${id}`, { ...order, phone: ph, name })], at, { ...who, events });
   const doc = (id) => get(db, B, "stores/b/orders/" + id);
   const code = (c) => (e) => e.code === c;
+  const of = (type) => events.filter((e) => e.type === type).length;
+  const who = (n) => ({ device: "device000000000" + n, ip: "ip" + n });
+  const next = () => (T += 48 * H); // فترة نظيفة لكل حالة
+  const phone = (n) => "066172" + String(8000 + n);
 
-  // طلبيتان لنفس الرقم في 24 ساعة
-  await send("s1", "0550000001", T);
-  await send("s2", "0550000001", T + 1000);
-  assert.equal((await doc("s1")).suspicious, undefined);
-  await assert.rejects(send("s3", "0550000001", T + H), code("daily-limit"));
-  await send("s4", "0550000001", T + 25 * H);
+  // مهلة 30 ثانية: نفس الجهاز، أو نفس IP بجهاز آخر
+  await send("c1", phone(1), T, who(1));
+  await assert.rejects(send("c2", phone(1), T + 29 * S, who(1)), code("cooldown"));
+  await assert.rejects(send("c3", phone(2), T + 29 * S, { device: "device0000000099", ip: "ip1" }), code("cooldown"));
+  assert.equal(await doc("c2"), null);
+  await send("c5", phone(1), T + 31 * S, who(1));
+  assert.equal((await doc("c5")).ip, "ip1");
+  next();
+  await send("c6", phone(1), T, who(1));
+  await assert.rejects(send("c4", phone(3), T + 29 * S, { device: "device0000000001", ip: "ip99" }), code("cooldown"));
 
-  // نفس الجهاز بأرقام مختلفة: مشبوهة، والثالثة مرفوضة
-  const dev = { device: "device0000000001", ip: "ip1" };
-  await send("d1", "0661728391", T, dev);
-  await send("d2", "0661728392", T + 1000, dev);
+  // أكثر من 4 محاولات خلال 5 دقائق (المرفوضة تُحسب): الخامسة محظورة وتنبيه واحد
+  next(); events.length = 0;
+  for (let n = 0; n < 4; n++) await send("b" + n, phone(10), T + n * 40 * S, who(2));
+  assert.equal(of("too-many"), 0);
+  await assert.rejects(send("b4", phone(10), T + 4 * 40 * S, who(2)), code("too-many"));
+  await assert.rejects(send("b5", phone(10), T + 4.5 * MIN, who(2)), code("too-many"));
+  assert.equal(of("too-many"), 1);
+  assert.equal((await doc("b0")).attempts, 6);
+  await send("b6", phone(10), T + 10 * MIN, who(2));
+
+  // أكثر من 10 طلبيات خلال 12 ساعة
+  next(); events.length = 0;
+  for (let n = 0; n < 10; n++) await send("h" + n, phone(20), T + n * 10 * MIN, who(3));
+  await assert.rejects(send("h10", phone(20), T + 2 * H, who(3)), code("limit"));
+  assert.equal(of("limit"), 1);
+  assert.equal((await doc("h0")).suspicious, true);
+  await send("h11", phone(20), T + 13 * H, who(3));
+
+  // لا سقف يومي: 20 طلبية موزعة على 24 ساعة كلها مقبولة
+  next();
+  for (let n = 0; n < 20; n++) await send("day" + n, phone(30), T + n * 72 * MIN, who(4));
+
+  // طلبات متزامنة: نفس الجهاز = واحدة فقط
+  next();
+  let results = await Promise.allSettled(Array.from({ length: 12 }, (_, n) => send("r" + n, phone(40 + n), T, who(5))));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+  // نفس الرقم من أجهزة مختلفة: 4 فقط
+  next();
+  results = await Promise.allSettled(Array.from({ length: 12 }, (_, n) => send("q" + n, phone(60), T + 11 - n, { device: "devq" + n, ip: "ipq" + n })));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 4);
+  // عند حد 10 طلبيات لا يمر اثنان معاً
+  next();
+  for (let n = 0; n < 9; n++) await send("e" + n, phone(70), T + n * 10 * MIN, who(6));
+  results = await Promise.allSettled([1, 2, 3].map((n) => send("e1" + n, phone(70), T + 3 * H, { device: "deve" + n, ip: "ipe" + n })));
+  assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+
+  // طلبية الزبون لا ترافقها أي كتابة أخرى
+  next();
+  const extra = [set(`stores/b/orders/z1`, { ...order, phone: phone(80) }), set(`stores/b/carts/${phone(80)}`, { name: "n", phone: phone(80), productId: "p1", productName: "p", updatedAt: ts })];
+  await assert.rejects(commit(db, null, extra, T, { events }), code("permission-denied"));
+
+  // مشبوهة: نفس الجهاز بأرقام مختلفة، ونفس الرقم بأسماء مختلفة
+  next(); events.length = 0;
+  await send("d1", "0661728391", T, who(7));
+  await send("d2", "0661728392", T + 40 * S, who(7));
   assert.equal((await doc("d1")).suspicious, true);
-  assert.equal((await doc("d2")).device, dev.device);
-  assert.ok(events.some((e) => e.type === "suspicious"));
-  await assert.rejects(send("d3", "0661728393", T + 2000, dev), code("daily-limit"));
-  assert.equal(events.filter((e) => e.type === "burst").length, 0);
-  // الرابعة خلال 5 دقائق: حظر وتنبيه واحد
-  await assert.rejects(send("d4", "0661728394", T + 3000, dev), code("too-many"));
-  await assert.rejects(send("d5", "0661728395", T + 4000, dev), code("too-many"));
-  assert.equal(events.filter((e) => e.type === "burst").length, 1);
-  assert.equal((await doc("d1")).attempts, 5);
-
-  // نفس الرقم بأسماء مختلفة
+  assert.ok(of("suspicious") >= 1);
   await send("n1", "0770123987", T, {}, "ali");
-  await send("n2", "0770123987", T + 1000, {}, "omar");
+  await send("n2", "0770123987", T + S, {}, "omar");
   assert.match((await doc("n1")).reason, /بأسماء/);
 
-  // قائمة الحظر: الرقم أو الجهاز
-  await ok(commit(db, B, [set("stores/b/blocked/0550112233", { phone: "0550112233", devices: ["device0000000009"] })]));
-  await assert.rejects(send("k1", "0550112233", T), code("blocked"));
-  await assert.rejects(send("k2", "0661728399", T, { device: "device0000000009" }), code("blocked"));
+  // الحظر بالرقم أو الجهاز أو IP ثم إلغاؤه
+  next();
+  const banned = "0550112233";
+  await ok(commit(db, B, [set(`stores/b/blocked/${banned}`, { phone: banned, devices: ["device0000000009"], ips: ["ip-bad"] })]));
+  await assert.rejects(send("k1", banned, T), code("blocked"));
+  await assert.rejects(send("k2", phone(90), T + MIN, { device: "device0000000009", ip: "x" }), code("blocked"));
+  await assert.rejects(send("k3", phone(91), T + 2 * MIN, { device: "devicefresh00001", ip: "ip-bad" }), code("blocked"));
   await assert.rejects(list(db, null, "stores/b/blocked"));
-  await ok(commit(db, B, [del("stores/b/blocked/0550112233")]));
-  await send("k3", "0550112233", T);
+  await assert.rejects(commit(db, A, [del(`stores/b/blocked/${banned}`)]));
+  await assert.rejects(commit(db, null, [del(`stores/b/blocked/${banned}`)]));
+  await ok(commit(db, B, [del(`stores/b/blocked/${banned}`)]));
+  await send("k4", banned, T + 10 * MIN, { device: "device0000000009", ip: "ip-bad" });
+  // الحظر في متجر لا يؤثر على متجر آخر
+  await ok(commit(db, B, [set(`stores/b/blocked/${banned}`, { phone: banned, devices: [], ips: [] })]));
+  await ok(commit(db, A, [set("stores/a/products/s", product), set("stores/a/config/rates", { home: { 16: 400 }, desk: {} })], T));
+  await ok(commit(db, null, [set("stores/a/orders/other", { ...order, productId: "s", phone: banned })], T + 20 * MIN, { events }));
+
+  // عداد الكتابات المجهولة مشترك في القاعدة: 60 في 10 دقائق
+  next();
+  for (let n = 0; n < 60; n++) await throttle(db, "ip-t", T + n);
+  await assert.rejects(throttle(db, "ip-t", T + 61), code("too-many"));
+  await throttle(db, "ip-u", T);
+  await throttle(db, "ip-t", T + 11 * MIN);
 
   const { clientIp } = await import("../lib/db/client.mjs");
   const req = (h) => new Request("https://x.dz", { headers: h });
   assert.equal(clientIp(req({ "cf-connecting-ip": "1.1.1.1", "x-forwarded-for": "9.9.9.9" })), "1.1.1.1");
   assert.equal(clientIp(req({ "cf-connecting-ip": "2a06:98c0:3600::103", "x-client-ip": "2.2.2.2" })), "2.2.2.2");
   assert.equal(clientIp(req({ "cf-connecting-ip": "2a06:98c0:3600::103" })), "");
+  const { ipHashOf } = await import("../lib/db/client.mjs");
+  const ua = (a) => ipHashOf(req({ "cf-connecting-ip": "1.1.1.1", "user-agent": a }));
+  assert.equal(await ua("a"), await ua("b")); // تغيير المتصفح لا يغير بصمة IP
 
   const { sheetRow, SHEET_URL } = await import("../lib/notify.mjs");
   assert.equal(sheetRow("x", { ...order, name: "=1+1", createdAt: T })[1], "'=1+1");
@@ -224,3 +302,44 @@ await cleanup(db, Date.now() + TRASH_MS + 1000);
 await removeImages(env, Date.now() + 10 * 24 * 60 * 60 * 1000);
 assert.deepEqual(destroyed.sort(), ["expired001", "newimage01"]);
 console.log("الصور ✅");
+
+// تيليغرام وجوجل شيت وشركة التوصيل بردود وهمية (ليست تجربة على الخدمات الحقيقية)
+{
+  const { notify, handleTelegram } = await import("../lib/notify.mjs");
+  const { handleShip } = await import("../lib/ship.mjs");
+  let calls = [], verified = true;
+  globalThis.fetch = async (url, o = {}) => {
+    const body = o.body ? JSON.parse(o.body) : null;
+    calls.push({ url: String(url), body });
+    if (String(url).includes("accounts:lookup")) return Response.json({ users: [{ localId: "a", emailVerified: verified }] });
+    if (String(url).endsWith("/getMe")) return Response.json({ result: { username: "bot" } });
+    if (String(url).endsWith("/getUpdates")) return Response.json({ result: [] });
+    if (String(url).includes("/add_colis")) return Response.json({ Colis: [{ MessageRetour: "Good", Tracking: "TRK1" }] });
+    return Response.json({ ok: true });
+  };
+  const sheet = "https://script.google.com/macros/s/" + "A".repeat(60) + "/exec";
+  await ok(commit(db, A, [set("stores/a/private/sheets", { url: sheet, key: "secret1" })]));
+  raw.prepare("INSERT OR REPLACE INTO docs VALUES (?, ?, ?)").run("stores/a/private/telegram", "stores/a/private", '{"chat":7}');
+  const nenv = { DB: db, TELEGRAM_BOT_TOKEN: "t" };
+  await notify(nenv, [{ type: "too-many", uid: "a", phone: "0661728394", count: 5 }, { type: "limit", uid: "a", phone: "0661728394", count: 10 }]);
+  assert.equal(calls.filter((c) => c.url.includes("sendMessage") && c.body.chat_id === 7).length, 2);
+  calls = [];
+  await notify(nenv, [{ type: "order", uid: "a", id: "o", order: { ...order, createdAt: Date.now() } }]);
+  assert.equal(calls[0].url, sheet);
+  assert.equal(calls[0].body.key, "secret1");
+  assert.equal(calls[0].body.row.length, 10);
+
+  const req = (token, body) => new Request("https://x.dz", { method: "POST", headers: { authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  const ship = { courier: "none", keys: {} };
+  verified = false;
+  assert.match((await (await handleShip(req("u1", ship))).json()).error, /أكد بريدك/);
+  assert.match((await (await handleTelegram(req("u2", { action: "status" }), nenv)).json()).error, /أكد بريدك/);
+  verified = true;
+  assert.match((await (await handleShip(req("u3", ship))).json()).error, /إعدادات الشركة/);
+  assert.equal((await (await handleTelegram(req("u4", { action: "status" }), nenv)).json()).linked, true);
+  const { couriers } = await import("../lib/couriers.mjs");
+  const name = Object.keys(couriers).find((n) => couriers[n].api === "procolis");
+  const sent = await (await handleShip(req("u5", { courier: name, keys: { id: "i", token: "t" }, order: { ...order, reference: "r1" } }))).json();
+  assert.equal(sent.tracking, "TRK1");
+  console.log("التكاملات (بردود وهمية) ✅");
+}
