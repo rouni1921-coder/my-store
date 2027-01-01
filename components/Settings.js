@@ -1,9 +1,11 @@
 "use client";
 import { useState } from "react";
 import { db, doc, updateDoc } from "../lib/data";
-import { sendPasswordResetEmail } from "firebase/auth";
+import { sendPasswordResetEmail, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import Icon from "./Icon";
+import LangSwitch from "./LangSwitch";
+import { clearCache } from "../lib/cache";
 import { diff } from "../lib/diff";
 import { wilayas } from "../lib/wilayas";
 import { useDoc } from "../lib/useDoc";
@@ -12,6 +14,17 @@ import DrawerSettings from "./DrawerSettings";
 import Integrations from "./Integrations";
 import Blocked from "./Blocked";
 import Pixels from "./Pixels";
+
+function Appearance({ dark, toggleDark }) {
+  return (
+    <div className="flex gap-2">
+      {[[false, "الوضع النهاري"], [true, "الوضع الليلي"]].map(([value, label]) => (
+        <button key={label} className={`btn2 flex-1 ${dark === value ? "selected" : ""}`} aria-pressed={dark === value}
+          onClick={() => dark !== value && toggleDark()}>{label}</button>
+      ))}
+    </div>
+  );
+}
 
 function Info({ uid, store, setStore }) {
   const [form, setForm] = useState({ name: store.name, phone: store.phone, wilaya: store.wilaya });
@@ -66,31 +79,33 @@ function StoreLink({ store }) {
 
 // [المعرف، المجموعة، الأيقونة، العنوان، الوصف، المكون أو null للانتقال إلى القسم]
 const cards = [
+  ["language", "التطبيق", "link", "اللغة", "العربية أو English أو Français", LangSwitch],
+  ["appearance", "التطبيق", "theme", "المظهر", "الوضع النهاري أو الليلي", Appearance],
+  ["drawer", "التطبيق", "menu", "زر القائمة", "مكانه وشكله", DrawerSettings],
   ["account", "الحساب", "user", "الحساب الشخصي", "معلومات الحساب وكلمة المرور", Account],
-  ["drawer", "الحساب", "menu", "المظهر والقائمة الجانبية", "جهة زر القائمة وطريقة تحريكه", DrawerSettings],
   ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في homez ezy life", null],
   ["info", "المتجر", "home", "معلومات المتجر", "الاسم والهاتف والولاية", Info],
-  ["link", "المتجر", "link", "رابط المتجر الإلكتروني", "رابط متجرك لمشاركته مع الزبائن", StoreLink],
+  ["link", "المتجر", "share", "رابط المتجر الإلكتروني", "رابط متجرك لمشاركته مع الزبائن", StoreLink],
   ["design", "المتجر", "design", "تصميم المتجر", "اللوغو والألوان وصورة الغلاف", null],
+  ["blocked", "المتجر", "user", "الزبائن المحظورون", "قائمة الحظر وإلغاؤه", Blocked],
   ["rates", "التوصيل", "couriers", "أسعار الشحن والتوصيل", "أسعار المنزل والمكتب لكل ولاية", ({ uid }) => <Delivery uid={uid} />],
   ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "أشهر 10 شركات والإرسال التلقائي", null],
-  ["blocked", "المتجر", "user", "الزبائن المحظورون", "قائمة الحظر وإلغاؤه", Blocked],
   ["integrations", "التوصيل", "link", "تيليغرام وجوجل شيت", "تنبيهات فورية ونسخ الطلبيات إلى جدولك", Integrations],
   ["pixels", "التسويق", "pixel", "بيكسل الإعلانات", "بيكسل فيسبوك وتيك توك وسناب شات", Pixels],
   ["coupons", "التسويق", "coupons", "القسائم والتخفيضات", "أكواد التخفيض للزبائن", null],
   ["pages", "التسويق", "pages", "صفحات الهبوط", "صفحة خاصة لكل منتج", null],
 ];
-const groups = ["الحساب", "المتجر", "التوصيل", "التسويق"];
+const groups = ["التطبيق", "الحساب", "المتجر", "التوصيل", "التسويق"];
 
+// sub = الصفحة الفرعية المفتوحة، وهي جزء من سجل الشاشات حتى يرجع منها زر الهاتف
 export default function Settings(props) {
-  const [group, setGroup] = useState("الكل");
-  const [selected, setSelected] = useState(null);
+  const selected = cards.find((c) => c[0] === props.sub && c[5]);
 
   if (selected) {
     const [, , , title, , Panel] = selected;
     return (
       <div className="space-y-3">
-        <button className="btn2" onClick={() => setSelected(null)}>→ كل الإعدادات</button>
+        <button className="btn2" onClick={() => history.back()}>→ كل الإعدادات</button>
         <div className="card space-y-4">
           <p className="text-lg font-bold text-brand-700">{title}</p>
           <Panel {...props} />
@@ -100,33 +115,26 @@ export default function Settings(props) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="card">
-        <h1 className="text-lg font-bold text-brand-700">الإعدادات</h1>
-        <p className="text-slate-600">قم بإدارة إعدادات متجرك وتخصيص تجربة زبائنك</p>
-      </div>
-      <div className="card flex gap-1 overflow-x-auto p-0">
-        {["الكل", ...groups].map((g) => (
-          <button key={g} onClick={() => setGroup(g)}
-            className={`shrink-0 border-b-2 px-5 py-3 ${group === g ? "border-brand-700 bg-violet-50 font-bold text-brand-700" : "border-transparent text-slate-600"}`}>{g}</button>
-        ))}
-      </div>
-      {groups.filter((g) => group === "الكل" || group === g).map((g) => (
+    <div className="space-y-5">
+      <h1 className="text-2xl font-bold text-brand-900">الإعدادات</h1>
+      {groups.map((g) => (
         <section key={g}>
-          <h2 className="mb-2 font-bold text-brand-700">{g}</h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <h2 className="mb-2 px-2 text-sm font-bold text-slate-500">{g}</h2>
+          <div className="card settings-group">
             {cards.filter((c) => c[1] === g).map((c) => (
-              <button key={c[0]} className="card flex items-start gap-3 text-start hover:border-brand-700" onClick={() => (c[5] ? setSelected(c) : props.go(c[0]))}>
-                <span className="rounded-xl bg-violet-50 p-3 text-brand-700"><Icon name={c[2]} /></span>
-                <span>
-                  <span className="block font-bold text-brand-700">{c[3]}</span>
-                  <span className="block text-sm text-slate-500">{c[4]}</span>
+              <button key={c[0]} className="settings-row" onClick={() => props.go(c[5] ? "settings" : c[0], c[5] && { sub: c[0] })}>
+                <span className="v2-tile"><Icon name={c[2]} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{c[3]}</span>
+                  <span className="block text-xs text-slate-500">{c[4]}</span>
                 </span>
+                <span className="settings-arrow" aria-hidden="true" />
               </button>
             ))}
           </div>
         </section>
       ))}
+      <button className="card settings-logout" onClick={() => { clearCache(); signOut(auth); }}>تسجيل الخروج</button>
     </div>
   );
 }

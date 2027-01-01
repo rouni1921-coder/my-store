@@ -240,3 +240,13 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .v2.night button.text-slate-600, .v2.night .v2-tabs button, .v2.night .lang:not(.on),
 .v2.night main > p.text-center.text-slate-500 { color: #64748b; }
 .v2.night .v2-tabs button.on { color: #f8fafc; }
+
+/* صفحة الإعدادات: قوائم مجمّعة */
+.v2 .card.settings-group { padding: 0.25rem 0.75rem; }
+.settings-row { display: flex; width: 100%; align-items: center; gap: 0.75rem; padding: 0.7rem 0; text-align: start; }
+.settings-row + .settings-row { border-top: 1px solid rgb(100 116 139 / 0.18); }
+.settings-row .v2-tile { width: 2.4rem; height: 2.4rem; border-radius: 12px; box-shadow: none; }
+.settings-row .v2-tile svg { width: 1.3rem; height: 1.3rem; }
+.settings-arrow { width: 0.5rem; height: 0.5rem; flex: none; border: solid #94a3b8; border-width: 0 0 2px 2px; transform: rotate(45deg); }
+[dir="ltr"] .settings-arrow { transform: rotate(-135deg); }
+.v2 .card.settings-logout { width: 100%; padding: 0.9rem; color: #dc2626; font-weight: 700; }

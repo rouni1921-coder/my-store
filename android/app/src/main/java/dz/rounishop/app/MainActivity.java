@@ -180,8 +180,12 @@ public class MainActivity extends Activity {
     public void onBackPressed() {
         String url = web.getUrl();
         boolean home = url != null && url.startsWith(START);
-        if (!home && web.canGoBack()) web.goBack();
-        // لا نغلق التطبيق: نخفيه فقط فيرجع كما تركته دون إعادة تحميل
-        else moveTaskToBack(true);
+        // نسأل الموقع أولاً: هل توجد شاشة سابقة داخل التطبيق؟
+        web.evaluateJavascript("!!(window.appBack && window.appBack())", handled -> {
+            if ("true".equals(handled)) return;
+            if (!home && web.canGoBack()) web.goBack();
+            // لا نغلق التطبيق: نخفيه فقط فيرجع كما تركته دون إعادة تحميل
+            else moveTaskToBack(true);
+        });
     }
 }

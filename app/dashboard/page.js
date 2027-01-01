@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { onAuthStateChanged, signOut } from "firebase/auth";
@@ -10,7 +10,6 @@ import { installApp } from "../../lib/install";
 import Icon from "../../components/Icon";
 import Drawer from "../../components/Drawer";
 import NavBar from "../../components/NavBar";
-import LangSwitch from "../../components/LangSwitch";
 import StoreSetup from "../../components/StoreSetup";
 import Overview from "../../components/Overview";
 import Products from "../../components/Products";
@@ -29,6 +28,7 @@ import { clearCache, packOrder, readCache, writeCache } from "../../lib/cache";
 import Skeleton from "../../components/Skeleton";
 import HomeV2 from "../../components/HomeV2";
 import ThemeToggle from "../../components/ThemeToggle";
+import { HOME, depth, pushView, readView } from "../../lib/nav";
 import Updates from "../../components/Updates";
 import { featureOn, readPreview, savePreview } from "../../lib/features";
 import VerifyEmail from "../../components/VerifyEmail";
@@ -59,11 +59,11 @@ export default function Dashboard() {
   const [store, setStore] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState("home");
+  const [view, setView] = useState(HOME);
+  const { tab, search } = view;
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [search, setSearch] = useState("");
   const [count, setCount] = useState(null);
   const [suspects, setSuspects] = useState(0);
   const [logo, setLogo] = useState("");
@@ -77,6 +77,22 @@ export default function Dashboard() {
     try { localStorage.setItem("dark", dark ? "0" : "1"); } catch {}
     setDark(!dark);
   };
+
+  // رجوع الهاتف: يغلق القائمة المفتوحة أولاً، ثم يرجع للشاشة السابقة
+  const overlay = useRef(false);
+  overlay.current = open || menu;
+  useEffect(() => {
+    setView(readView());
+    const pop = () => { setView(readView()); setOpen(false); setMenu(false); };
+    addEventListener("popstate", pop);
+    // يناديها تطبيق أندرويد: true تعني أننا تولينا الرجوع
+    window.appBack = () => {
+      if (overlay.current) { setOpen(false); setMenu(false); return true; }
+      if (depth() > 0) { history.back(); return true; }
+      return false;
+    };
+    return () => { removeEventListener("popstate", pop); delete window.appBack; };
+  }, []);
 
   const uid = user?.uid;
   useEffect(() => {
@@ -137,7 +153,11 @@ export default function Dashboard() {
   const Current = v2 && tab === "home" ? HomeV2 : found;
   const changePreview = (next) => { savePreview(next); setPreview(next); };
   const path = "/s/" + store.slug;
-  const go = (id) => { setTab(id); setOpen(false); setMenu(false); scrollTo(0, 0); };
+  const go = (id, extra) => {
+    const next = { ...HOME, tab: id, ...extra };
+    if (pushView(next)) setView(next);
+    setOpen(false); setMenu(false); scrollTo(0, 0);
+  };
 
   async function share() {
     const url = location.origin + path;
@@ -174,7 +194,6 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
-        <div className="mb-3 shrink-0"><LangSwitch /></div>
         <nav className="flex flex-col gap-1">
           {sections.slice(0, MAIN).map(item)}
           <span className="my-2 border-t border-slate-900/10" />
@@ -188,7 +207,7 @@ export default function Dashboard() {
         <header className="v2-header">
           <p className="v2-brand" dir="ltr"><span className="v2-tile"><Icon name="house" /></span>Home Easy Life</p>
           <div className="v2-actions" dir="ltr">
-            <button className="v2-tile v2-bell" aria-label="طلبية جديدة" onClick={() => { setSearch(""); go("orders"); }}>
+            <button className="v2-tile v2-bell" aria-label="طلبية جديدة" onClick={() => go("orders")}>
             <Icon name="bell" />{count > 0 && <i>{count}</i>}
           </button>
             <ThemeToggle dark={dark} onToggle={toggleDark} />
@@ -203,7 +222,7 @@ export default function Dashboard() {
             </div>
           )}
           {tab === "orders" && (
-            <form className="v2-search" onSubmit={(e) => { e.preventDefault(); setSearch(e.target.q.value.trim()); }}>
+            <form className="v2-search" onSubmit={(e) => { e.preventDefault(); go("orders", { search: e.target.q.value.trim() }); }}>
               <input name="q" placeholder="البحث عن طلبية (هاتف أو اسم)" />
               <button aria-label="بحث"><Icon name="search" /></button>
             </form>
@@ -220,11 +239,11 @@ export default function Dashboard() {
       <header className="glass sticky top-0 z-20 mx-2 flex flex-wrap items-center gap-2 rounded-b-3xl p-3">
         <button className="bubble" aria-label="القائمة" onClick={() => setOpen(true)}><Icon name="menu" /></button>
         <form className="order-last flex w-full overflow-hidden rounded-full border border-white/70 bg-white/60 md:order-none md:w-80"
-          onSubmit={(e) => { e.preventDefault(); setSearch(e.target.q.value.trim()); go("orders"); }}>
+          onSubmit={(e) => { e.preventDefault(); go("orders", { search: e.target.q.value.trim() }); }}>
           <input name="q" className="min-w-0 flex-1 bg-transparent px-4 py-2 outline-none" placeholder="البحث عن طلبية (هاتف أو اسم)" />
           <button className="bg-brand-700 px-4 text-white" aria-label="بحث"><Icon name="search" className="h-5 w-5" /></button>
         </form>
-        <button className="btn2 text-sm font-bold text-brand-700" onClick={() => { setSearch(""); go("orders"); }}>
+        <button className="btn2 text-sm font-bold text-brand-700" onClick={() => go("orders")}>
           {count ?? "…"} طلبية جديدة
         </button>
         <div className="relative ms-auto">
@@ -245,18 +264,19 @@ export default function Dashboard() {
       )}
       <main className="mx-auto max-w-5xl p-4 pb-32">
         {suspects > 0 && (
-          <button className="mb-3 w-full rounded-xl bg-red-100 p-3 font-bold text-red-700" onClick={() => { setSearch(""); go("orders"); }}>
+          <button className="mb-3 w-full rounded-xl bg-red-100 p-3 font-bold text-red-700" onClick={() => go("orders")}>
             ⚠️ {suspects} طلبية مشبوهة / مكررة
           </button>
         )}
         {tab !== "settings" && tab !== "subscription" && !(v2 && tab === "home") && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
-        <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} preview={preview} setPreview={changePreview} />
+        <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} preview={preview} setPreview={changePreview}
+          sub={view.sub} dark={dark} toggleDark={toggleDark} />
         <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
       </main>
       {v2 ? (
         <nav className="v2-tabs">
           {tabs.map(([id, label]) => (
-            <button key={id} className={tab === (id === "house" ? "home" : id) ? "on" : ""} aria-current={tab === (id === "house" ? "home" : id) ? "page" : undefined} onClick={() => { setSearch(""); go(id === "house" ? "home" : id); }}>
+            <button key={id} className={tab === (id === "house" ? "home" : id) ? "on" : ""} aria-current={tab === (id === "house" ? "home" : id) ? "page" : undefined} onClick={() => { go(id === "house" ? "home" : id); }}>
               <Icon name={id} /><span>{label}</span>
             </button>
           ))}
