@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import StoreHeader from "./StoreHeader";
 import StoreProducts from "./StoreProducts";
-import { Background } from "./StoreLook";
+import { Background, Countdown, Trust, WhatsApp } from "./StoreLook";
 import { themeOf } from "../lib/theme";
 import ProductView from "./ProductView";
 
@@ -33,12 +33,15 @@ export default function StoreApp() {
   if (id && !data.product) return <Note>المنتج غير متوفر. <a className="underline" href={"/s/" + store.slug}>عرض المتجر</a></Note>;
   const theme = themeOf(store.design, id ? data.page : null);
   return (
-    <main className="mx-auto max-w-4xl p-4" style={{ color: theme.textColor }}>
+    <main className="sf mx-auto max-w-4xl p-4 pb-28" style={{ color: theme.textColor }}>
       <Background t={theme} />
-      <StoreHeader store={store} />
+      <StoreHeader store={store} theme={theme} />
+      <Countdown t={theme} />
+      <Trust t={theme} />
       {id
         ? <ProductView store={store} product={data.product} page={data.page} extra={data.extra} />
         : <StoreProducts store={store} first={data.products} />}
+      <WhatsApp t={theme} raised={!!id} />
     </main>
   );
 }

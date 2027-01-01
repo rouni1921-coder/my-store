@@ -1,11 +1,12 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { db, doc, serverTimestamp, setDoc } from "../lib/data";
-import { uploadImage } from "../lib/image";
-import { BLOCKS, CHOICES, THEME_KEYS, themeOf } from "../lib/theme";
-import { Background, Button, Picture, Price, cardStyle } from "./StoreLook";
+import { cdn, uploadImage } from "../lib/image";
+import { BLOCKS, CHOICES, PRESETS, THEME_KEYS, TRUST, themeOf } from "../lib/theme";
+import { Background, Badge, Button, Price, Trust, cardStyle } from "./StoreLook";
 
-const sample = { name: "منتج تجريبي", price: 6000, sale: 4200 };
+const sample = { name: "منتج تجريبي", price: 7500, sale: 5250 };
+const swatches = ["#4540d2", "#2563eb", "#16a34a", "#f97316", "#e11d48", "#0f172a"];
 
 export function Upload({ uid, label, value, kind, onChange }) {
   const [state, setState] = useState("");
@@ -27,91 +28,200 @@ export function Upload({ uid, label, value, kind, onChange }) {
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
-        <label className="btn2 flex-1 cursor-pointer">
-          {state === "busy" ? "جارٍ رفع الصورة..." : label}
+        <label className="cz-chip flex-1 cursor-pointer">
+          {state === "busy" ? "جارٍ رفع الصورة..." : "＋ " + label}
           <input type="file" accept="image/*" className="hidden" disabled={state === "busy"} onChange={pick} />
         </label>
-        {value && <button type="button" className="btn2 text-red-600" onClick={() => onChange("")}>حذف الصورة</button>}
+        {value && <button type="button" className="cz-chip" onClick={() => onChange("")}>حذف الصورة</button>}
       </div>
-      {state && state !== "busy" && <p className="text-sm text-red-600">{state}</p>}
+      {state && state !== "busy" && <p className="text-sm text-red-300">{state}</p>}
     </div>
   );
 }
 
-// store = تصميم المتجر (لصفحة الهبوط)، وبدونه نعدل المتجر نفسه
-export default function ThemeEditor({ uid, value, store, set, product }) {
-  const t = themeOf(store, value);
-  const item = product || sample;
-  const blocks = t.order.split(",");
-  const move = (i, step) => {
-    const next = [...blocks];
-    [next[i], next[i + step]] = [next[i + step], next[i]];
-    set({ order: next.join(",") });
+const Panel = ({ icon, title, hint, children }) => (
+  <section className="cz-panel">
+    <div className="cz-head"><span aria-hidden="true">{icon}</span><div><h3>{title}</h3>{hint && <p>{hint}</p>}</div></div>
+    {children}
+  </section>
+);
+
+// ترتيب بالسحب من المقبض، ومعه سهمان
+function Sorter({ items, onChange }) {
+  const [held, setHeld] = useState(null);
+  const current = useRef(items);
+  current.current = items;
+  const move = (k, to) => {
+    const list = current.current.filter((x) => x !== k);
+    list.splice(to, 0, k);
+    if (list.join() !== current.current.join()) { current.current = list; onChange(list); }
   };
-  const color = (key, label) => (
-    <label className="flex items-center justify-between gap-2 text-sm font-semibold">
-      {label}
-      <input type="color" className="sf-color" value={t[key]} onChange={(e) => set({ [key]: e.target.value })} />
-    </label>
-  );
-  const chips = (key) => (
-    <div className="space-y-1">
-      <p className="text-sm font-bold">{CHOICES[key][0]}</p>
-      <div className="flex flex-wrap gap-2">
-        {CHOICES[key][1].map(([v, label]) => (
-          <button type="button" key={v} className={`btn2 ${t[key] === v ? "selected" : ""}`} aria-pressed={t[key] === v} onClick={() => set({ [key]: v })}>{label}</button>
-        ))}
-      </div>
+  // نستمع على النافذة لأن السطر ينتقل من مكانه أثناء السحب
+  function grab(k) {
+    setHeld(k);
+    const drag = (e) => {
+      const row = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-block]");
+      if (row) move(k, Number(row.dataset.block));
+    };
+    const drop = () => {
+      setHeld(null);
+      removeEventListener("pointermove", drag); removeEventListener("pointerup", drop); removeEventListener("pointercancel", drop);
+    };
+    addEventListener("pointermove", drag); addEventListener("pointerup", drop); addEventListener("pointercancel", drop);
+  }
+  return (
+    <div className="space-y-2">
+      {items.map((k, i) => (
+        <div key={k} data-block={i} className={`cz-row ${held === k ? "held" : ""}`}>
+          <span className="cz-grip" aria-hidden="true" onPointerDown={() => grab(k)}
+          >⠿</span>
+          <span className="flex-1">{BLOCKS[k]}</span>
+          <button type="button" aria-label="للأعلى" disabled={i === 0} onClick={() => move(k, i - 1)}>▲</button>
+          <button type="button" aria-label="للأسفل" disabled={i === items.length - 1} onClick={() => move(k, i + 1)}>▼</button>
+        </div>
+      ))}
     </div>
   );
+}
+
+// store = تصميم المتجر (لصفحة الهبوط)، وبدونه نعدل المتجر نفسه. identity = تبويب الهوية
+export default function ThemeEditor({ uid, value, store, set, product, identity }) {
+  const [tab, setTab] = useState("colors");
+  const t = themeOf(store, value);
+  const item = product || sample;
+  const tabs = [["colors", "الألوان"], ["shapes", "الأشكال"], ["layout", "التخطيط"], ...(identity ? [["identity", "الهوية"]] : [])];
+  const text = (key, label, max, extra) => (
+    <label className="cz-field">{label}
+      <input maxLength={max} value={value[key] || ""} onChange={(e) => set({ [key]: e.target.value })} {...extra} />
+    </label>
+  );
+  const custom = (key, label) => (
+    <label className="cz-color">
+      <input type="color" value={t[key]} onChange={(e) => set({ [key]: e.target.value })} />
+      {label}
+    </label>
+  );
+  const visual = (key, draw) => (
+    <div className="cz-options">
+      {CHOICES[key][1].map(([v, label]) => (
+        <button type="button" key={v} className={t[key] === v ? "on" : ""} aria-pressed={t[key] === v} onClick={() => set({ [key]: v })}>
+          <span className="cz-shape">{draw(v)}</span>{label}
+        </button>
+      ))}
+    </div>
+  );
+  const trust = t.trust.split(",").filter((k) => TRUST[k]);
+
   return (
-    <div className="space-y-4">
-      <div className="sf-preview">
+    <div className="cz space-y-3">
+      <div className="cz-preview">
         <Background t={t} preview />
-        <div className="sf-preview-card relative rounded-2xl p-3 text-center" style={cardStyle(t)}>
-          {product?.image ? <Picture t={t} product={item} width={500} /> : (
-            <div className="relative mx-auto" style={{ width: t.imageSize + "%" }}>
-              <div className={`sf-img ${t.imageShape} sf-empty`} />
-            </div>
-          )}
-          <p data-raw className="mt-2 font-bold">{value.headline || item.name}</p>
-          <Price t={t} product={item} />
-          <Button t={t}>اطلب الآن</Button>
+        <div className="relative flex gap-3 rounded-3xl p-3" style={cardStyle(t)}>
+          <div className="relative w-2/5 shrink-0">
+            {item.image ? <img src={cdn(item.image, 400)} alt="" className={`sf-img ${t.imageShape}`} /> : <div className={`sf-img sf-empty ${t.imageShape}`} />}
+            <Badge t={t} product={item} />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p data-raw className="truncate font-bold">{value.headline || item.name}</p>
+            <Price t={t} product={item} />
+            <Button t={t}>اطلب الآن</Button>
+          </div>
         </div>
+        <div className="relative"><Trust t={t} /></div>
       </div>
 
-      <p className="font-bold">الخلفية</p>
-      <Upload uid={uid} label="صورة خلفية من الهاتف" kind="background" value={value.bgImage} onChange={(bgImage) => set({ bgImage })} />
-      {t.bgImage && (
-        <label className="block text-sm font-semibold">تعتيم الصورة
-          <input type="range" className="w-full" min="0" max="80" step="5" value={t.bgDim} onChange={(e) => set({ bgDim: e.target.value })} />
-        </label>
-      )}
-      <div className="grid grid-cols-2 gap-3">
-        {color("bgColor", "لون الخلفية")}
-        {color("cardColor", "لون البطاقة")}
-        {color("textColor", "لون الكتابة")}
-        {color("priceColor", "لون السعر")}
-        {color("color", "لون الزر")}
-        {color("badgeColor", "لون التخفيض")}
-      </div>
-      {chips("buttonShape")}
-      <input className="input" maxLength={30} placeholder="كتابة الزر (مثال: اطلب الآن)" value={value.buttonText || ""} onChange={(e) => set({ buttonText: e.target.value })} />
-      {chips("badge")}
-      <input className="input" maxLength={12} placeholder="كتابة التخفيض (فارغ = النسبة %)" value={value.badgeText || ""} onChange={(e) => set({ badgeText: e.target.value })} />
-      {chips("imageShape")}
-      {chips("imageSize")}
-      <div className="space-y-1">
-        <p className="text-sm font-bold">ترتيب صفحة المنتج</p>
-        {blocks.map((k, i) => (
-          <div key={k} className="flex items-center gap-2">
-            <span className="flex-1">{BLOCKS[k]}</span>
-            <button type="button" className="btn2" aria-label="للأعلى" disabled={i === 0} onClick={() => move(i, -1)}>▲</button>
-            <button type="button" className="btn2" aria-label="للأسفل" disabled={i === blocks.length - 1} onClick={() => move(i, 1)}>▼</button>
-          </div>
+      <div className="cz-tabs" role="tablist">
+        {tabs.map(([id, label]) => (
+          <button type="button" role="tab" key={id} aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>
         ))}
       </div>
-      <button type="button" className="btn2 w-full" onClick={() => set(Object.fromEntries(THEME_KEYS.map((k) => [k, ""])))}>
+
+      {tab === "colors" && (
+        <>
+          <Panel icon="🎨" title="اللون الرئيسي" hint="لون الأزرار والعناوين">
+            <div className="cz-swatches">
+              {swatches.map((c) => (
+                <button type="button" key={c} aria-label={c} aria-pressed={t.color === c} className={t.color === c ? "on" : ""} style={{ background: c }} onClick={() => set({ color: c })}>{t.color === c ? "✓" : ""}</button>
+              ))}
+              <input type="color" aria-label="لون آخر" value={t.color} onChange={(e) => set({ color: e.target.value })} />
+            </div>
+          </Panel>
+          <Panel icon="🖼️" title="خلفية المتجر كله" hint="خلفية جاهزة أو صورتك">
+            <div className="cz-presets">
+              <button type="button" aria-label="لون سادة" className={!t.bgPreset && !t.bgImage ? "on" : ""} style={{ background: t.bgColor }} onClick={() => set({ bgPreset: "none", bgImage: "" })} />
+              {Object.entries(PRESETS).map(([id, css]) => (
+                <button type="button" key={id} aria-label={id} className={t.bgPreset === id && !t.bgImage ? "on" : ""} style={{ background: css }} onClick={() => set({ bgPreset: id, bgImage: "" })} />
+              ))}
+            </div>
+            <Upload uid={uid} label="صورة خلفية من الهاتف" kind="background" value={value.bgImage} onChange={(bgImage) => set({ bgImage })} />
+            {t.bgImage && (
+              <label className="cz-field">تعتيم الصورة
+                <input type="range" min="0" max="80" step="5" value={t.bgDim} onChange={(e) => set({ bgDim: e.target.value })} />
+              </label>
+            )}
+          </Panel>
+          <Panel icon="🖌️" title="ألوان التفاصيل">
+            <div className="grid grid-cols-2 gap-2">
+              {custom("bgColor", "الخلفية")}
+              {custom("cardColor", "البطاقة")}
+              {custom("textColor", "الكتابة")}
+              {custom("priceColor", "السعر")}
+              {custom("badgeColor", "التخفيض")}
+            </div>
+          </Panel>
+        </>
+      )}
+
+      {tab === "shapes" && (
+        <>
+          <Panel icon="🔘" title="شكل الأزرار">
+            {visual("buttonShape", (v) => <i className={`cz-btnshape ${v}`} />)}
+            {text("buttonText", "نص الزر", 30, { placeholder: "اطلب الآن" })}
+          </Panel>
+          <Panel icon="🏷️" title="شارة التخفيض" hint="النسبة تحسب تلقائياً من السعر">
+            {visual("badge", (v) => v === "none" ? "✕" : <i className={`sf-badge ${v}`} style={{ position: "static", background: t.badgeColor, transform: "scale(.75)" }}>%30</i>)}
+            {text("badgeText", "كتابة بدل النسبة (اختياري)", 12, { placeholder: "عرض خاص" })}
+          </Panel>
+          <Panel icon="📐" title="شكل الصورة">
+            {visual("imageShape", (v) => <i className={`cz-imgshape ${v}`} />)}
+            <p className="text-sm font-bold">حجم الصورة</p>
+            {visual("imageSize", (v) => <i className="cz-imgshape square" style={{ width: v * 0.3 }} />)}
+          </Panel>
+        </>
+      )}
+
+      {tab === "layout" && (
+        <>
+          <Panel icon="🚚" title="التوصيل والثقة">
+            {text("deliveryText", "نص التوصيل", 80, { placeholder: "التوصيل خلال 24 إلى 72 ساعة" })}
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(TRUST).map(([k, [icon, label]]) => (
+                <button type="button" key={k} aria-pressed={trust.includes(k)} className={`cz-chip ${trust.includes(k) ? "on" : ""}`}
+                  onClick={() => set({ trust: (trust.includes(k) ? trust.filter((x) => x !== k) : [...trust, k]).join(",") || "none" })}>{icon} {label}</button>
+              ))}
+            </div>
+          </Panel>
+          <Panel icon="⏳" title="عداد العرض" hint="يختفي بعد هذا اليوم، والسعر تغيره أنت">
+            {text("offerEnds", "ينتهي يوم", 10, { type: "date" })}
+            {value.offerEnds && <button type="button" className="cz-chip" onClick={() => set({ offerEnds: "" })}>إلغاء العداد</button>}
+          </Panel>
+          {identity && (
+            <Panel icon="▦" title="عدد المنتجات في الصف">
+              <div className="flex gap-2">
+                {["1", "2"].map((n) => (
+                  <button type="button" key={n} className={`cz-chip flex-1 ${t.columns === n ? "on" : ""}`} aria-pressed={t.columns === n} onClick={() => set({ columns: n })}>{n}</button>
+                ))}
+              </div>
+            </Panel>
+          )}
+          <Panel icon="↕️" title="ترتيب صفحة المنتج" hint="اسحب من المقبض لإعادة الترتيب">
+            <Sorter items={t.order.split(",")} onChange={(list) => set({ order: list.join(",") })} />
+          </Panel>
+        </>
+      )}
+
+      {tab === "identity" && identity}
+      <button type="button" className="cz-chip w-full" onClick={() => set(Object.fromEntries(THEME_KEYS.map((k) => [k, ""])))}>
         {store ? "الرجوع إلى تصميم المتجر" : "الرجوع إلى الشكل الأصلي"}
       </button>
     </div>

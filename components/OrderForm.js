@@ -135,7 +135,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
     points: page?.points && (<ul className="space-y-1">{page.points.split("\n").filter(Boolean).map((line, i) => <li key={i}>✅ {line}</li>)}</ul>),
     note: page?.note && (<p className="whitespace-pre-line">{page.note}</p>),
     form: (
-      <form onSubmit={submit} className="card sf-form space-y-3">
+      <form id="sf-order" onSubmit={submit} className="card sf-form space-y-3">
         <input className="input" name="name" required maxLength={60} placeholder="الاسم الكامل" value={form.name} onChange={change} />
         <input className="input" name="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="رقم الهاتف" value={form.phone} onChange={change} onBlur={saveCart} />
         <p className="text-xs text-slate-500">قد يتصل بك البائع لإكمال طلبك.</p>
@@ -204,6 +204,10 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
       {groups.map((g) => g[0] === "form"
         ? <Fragment key="form">{blocks.form}</Fragment>
         : g.some((k) => blocks[k]) && <div key={g[0]} className="card space-y-2" style={cardStyle(theme)}>{g.map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}</div>)}
+      <div className="sf-sticky">
+        <button type="button" className={`btn sf-btn ${theme.buttonShape}`} style={{ background: theme.color }}
+          onClick={() => document.getElementById("sf-order").scrollIntoView({ behavior: "smooth" })}>{theme.buttonText || "اطلب الآن"} · {total} دج</button>
+      </div>
     </div>
   );
 }

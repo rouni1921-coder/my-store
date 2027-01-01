@@ -55,7 +55,7 @@ export default function StoreProducts({ store, first }) {
       <div className={`grid gap-3 md:grid-cols-3 ${theme.columns === "1" ? "grid-cols-1" : "grid-cols-2"}`}>
         {list.length === 0 && <p className="col-span-full text-center">{term ? "لا توجد نتيجة." : "لا توجد منتجات بعد."}</p>}
         {list.map((p) => (
-          <a key={p.id} href={`/s/${store.slug}/p/${p.id}`} className="card p-2 text-center" style={cardStyle(theme)}>
+          <a key={p.id} href={`/s/${store.slug}/p/${p.id}`} className="card sf-card p-2 text-center" style={cardStyle(theme)}>
             <Picture t={theme} product={p} width={500} />
             <p data-raw className="mt-2 font-bold">{p.name}</p>
             <Price t={theme} product={p} />

@@ -6,24 +6,30 @@ export default function Design({ uid, store }) {
   const { data, setData, save, message, setMessage } = useSynced(`stores/${uid}/config/design`, { banner: "", announcement: "", logo: "" });
   if (!data) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
   const set = (patch) => { setData((d) => ({ ...d, ...patch })); setMessage(""); };
-  return (
-    <form onSubmit={save} className="card space-y-4">
-      <ThemeEditor uid={uid} value={data} set={set} />
-      <div className="space-y-1">
-        <p className="text-sm font-bold">عدد المنتجات في الصف</p>
-        <div className="flex gap-2">
-          {["1", "2"].map((n) => (
-            <button type="button" key={n} className={`btn2 flex-1 ${(data.columns || "2") === n ? "selected" : ""}`} aria-pressed={(data.columns || "2") === n} onClick={() => set({ columns: n })}>{n}</button>
-          ))}
-        </div>
-      </div>
-      <input className="input" name="announcement" maxLength={120} placeholder="شريط إعلان (مثال: توصيل سريع)" value={data.announcement} onChange={(e) => set({ announcement: e.target.value })} />
+  const identity = (
+    <section className="cz-panel">
+      <div className="cz-head"><span aria-hidden="true">✨</span><div><h3>هوية المتجر</h3></div></div>
       <Upload uid={uid} label="لوغو المتجر" kind="product" value={data.logo} onChange={(logo) => set({ logo })} />
       <Upload uid={uid} label="صورة الغلاف" kind="background" value={data.banner} onChange={(banner) => set({ banner })} />
-      {message && <p className="text-center">{message}</p>}
-      <div className="sf-save">
-        <button className="btn">حفظ</button>
-        <a className="btn2" href={"/s/" + store.slug} target="_blank">معاينة المتجر</a>
+      <label className="cz-field">شريط الإعلان
+        <input maxLength={120} placeholder="توصيل سريع لكل الولايات" value={data.announcement} onChange={(e) => set({ announcement: e.target.value })} />
+      </label>
+      <label className="cz-field">رقم واتساب يظهر للزبائن (اختياري)
+        <input type="tel" dir="ltr" maxLength={10} placeholder="05XXXXXXXX" value={data.whatsapp || ""} onChange={(e) => set({ whatsapp: e.target.value.replace(/\D/g, "") })} />
+      </label>
+    </section>
+  );
+  return (
+    <form onSubmit={save} className="cz-page">
+      <div className="cz-title">
+        <h1>مُخصّص المتجر</h1>
+        <button type="button" aria-label="رجوع" onClick={() => history.back()}>←</button>
+      </div>
+      <ThemeEditor uid={uid} value={data} set={set} identity={identity} />
+      <div className="cz-bar">
+        {message && <p>{message}</p>}
+        <button className="cz-save">✓ حفظ التغييرات</button>
+        <a href={"/s/" + store.slug} target="_blank">👁 معاينة المتجر</a>
       </div>
     </form>
   );

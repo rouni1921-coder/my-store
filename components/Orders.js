@@ -16,6 +16,8 @@ const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد ا�
 const at = (o) => o.createdAt?.toMillis?.() || 0;
 const types = { home: "للمنزل", desk: "للمكتب", digital: "رقمي" };
 
+import ContactSheet from "./ContactSheet";
+
 export default function Orders({ uid, store, search }) {
   const cacheKey = uid + ":orders";
   const [list, setList] = useState(() => (search ? null : readCache(cacheKey)?.map(unpackOrder) || null));
@@ -23,6 +25,7 @@ export default function Orders({ uid, store, search }) {
   const [error, setError] = useState("");
   const [keys, setKeys] = useState({});
   const [notes, setNotes] = useState({});
+  const [contact, setContact] = useState(null);
   useEffect(() => { loadCouriers(uid).then(setKeys).catch(() => {}); }, [uid]);
   const patchOrder = (id, patch) => setList((l) => l.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
@@ -140,7 +143,7 @@ export default function Orders({ uid, store, search }) {
           <ShipButton uid={uid} store={store} order={o} keys={keys} note={notes[o.id]}
             onChange={(patch) => { mark(o.id, patch, Date.now()); patchOrder(o.id, patch); }} />
           <div className="flex gap-2">
-            <a className="btn2" href={"tel:" + o.phone} dir="ltr">{o.phone}</a>
+            <button className="oc-open shrink-0" onClick={() => setContact(o)}>تواصل</button>
             <select className="input" value={o.status} onChange={(e) => setStatus(o, e.target.value)}>
               {Object.entries(statuses).filter(([k]) => k === o.status || MANUAL[o.status]?.includes(k)).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
@@ -149,6 +152,7 @@ export default function Orders({ uid, store, search }) {
           <button className="btn2 w-full text-red-600" onClick={() => block(o)}>حظر الزبون (الرقم + الجهاز + IP)</button>
         </div>
       ))}
+      {contact && <ContactSheet order={contact} store={store} close={() => setContact(null)} />}
       {more && <button className="btn2 w-full" onClick={() => load(list.at(-1))}>المزيد</button>}
     </div>
   );

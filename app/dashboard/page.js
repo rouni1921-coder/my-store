@@ -205,7 +205,7 @@ export default function Dashboard() {
         <button className="mt-4 shrink-0 border-t border-slate-900/10 pt-4 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
       </Drawer>
 
-      {v2 ? (
+      {v2 && tab === "design" ? null : v2 ? (
         <header className="v2-header">
           <p className="v2-brand" dir="ltr"><span className="v2-tile"><Icon name="house" /></span>Home Easy Life</p>
           <div className="v2-actions" dir="ltr">
@@ -270,12 +270,12 @@ export default function Dashboard() {
             ⚠️ {suspects} طلبية مشبوهة / مكررة
           </button>
         )}
-        {tab !== "settings" && tab !== "subscription" && !(v2 && tab === "home") && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
+        {tab !== "settings" && tab !== "subscription" && !(v2 && tab === "design") && !(v2 && tab === "home") && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
         <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} preview={preview} setPreview={changePreview}
           sub={view.sub} dark={dark} toggleDark={toggleDark} />
-        <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
+        <p className="mt-6 text-center text-sm text-slate-500" hidden={v2 && tab === "design"}>© {new Date().getFullYear()} homez ezy life</p>
       </main>
-      {v2 ? (
+      {v2 && tab === "design" ? null : v2 ? (
         <nav className="v2-tabs">
           {tabs.map(([id, label]) => (
             <button key={id} className={tab === (id === "house" ? "home" : id) ? "on" : ""} aria-current={tab === (id === "house" ? "home" : id) ? "page" : undefined} onClick={() => { go(id === "house" ? "home" : id); }}>

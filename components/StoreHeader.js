@@ -1,11 +1,17 @@
-export default function StoreHeader({ store }) {
+import { cardStyle } from "./StoreLook";
+import { cdn } from "../lib/image";
+
+export default function StoreHeader({ store, theme }) {
   const { design, name } = store;
-  const color = design.color || "#5b21b6";
+  const safe = (url) => url?.startsWith("https://");
   return (
-    <>
-      {design.announcement && <p className="mb-3 rounded-xl p-2 text-center text-white" style={{ background: color }}>{design.announcement}</p>}
-      {design.banner?.startsWith("https://") && <img src={design.banner} alt="" className="mb-3 max-h-60 w-full rounded-2xl object-cover" />}
-      <h1 className="mb-4 text-center text-2xl font-black" style={{ color }}>{name}</h1>
-    </>
+    <header className="mb-4">
+      {design.announcement && <p className="sf-announce" style={{ background: theme.color }}>{design.announcement}</p>}
+      {safe(design.banner) && <img src={cdn(design.banner, 1280)} alt="" className="sf-cover" />}
+      <div className={`sf-brand ${safe(design.banner) ? "over" : ""}`} style={cardStyle(theme)}>
+        {safe(design.logo) && <img src={cdn(design.logo, 160)} alt="" />}
+        <h1 data-raw style={{ color: theme.color }}>{name}</h1>
+      </div>
+    </header>
   );
 }
