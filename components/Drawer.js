@@ -6,7 +6,7 @@ import { drawerDefaults, readDrawer, saveDrawer } from "../lib/drawer";
 const HOLD = 300;
 
 // القائمة الجانبية وزرها: ضغطة أو سحب نحو وسط الشاشة للفتح، وسحب لأعلى أو أسفل (أو ضغط مطول) لتغيير مكانه
-export default function Drawer({ open, setOpen, children }) {
+export default function Drawer({ open, setOpen, footer, children }) {
   const [prefs, setPrefs] = useState(drawerDefaults);
   const [drag, setDrag] = useState(null);
   const [options, setOptions] = useState(false);
@@ -108,11 +108,19 @@ export default function Drawer({ open, setOpen, children }) {
           )}
         </button>
       )}
-      {open && <div className="fixed inset-0 z-40 bg-black/45" onClick={() => setOpen(false)} />}
+      {open && <div className="fixed inset-0 z-40 bg-black/20" onClick={() => setOpen(false)} />}
       <aside className={`drawer ${side} ${open ? "open" : ""}`} inert={!open} {...close}>
-        <button className="btn2 mb-3 shrink-0" aria-expanded={options} onClick={() => setOptions(!options)}>مكان وشكل زر القائمة {options ? "▴" : "▾"}</button>
-        {options && <div className="mb-4 shrink-0"><DrawerSettings /></div>}
-        {children}
+        <span className="drawer-grip" aria-hidden="true" />
+        <div className="drawer-scroll">{children}</div>
+        {options && <div className="drawer-options"><DrawerSettings /></div>}
+        <div className="drawer-foot">
+          {footer}
+          <button className="drawer-tune" aria-label="مكان وشكل زر القائمة" aria-expanded={options} onClick={() => setOptions(!options)}>
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5" />
+            </svg>
+          </button>
+        </div>
       </aside>
     </>
   );

@@ -219,19 +219,12 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .v2.night .v2-tabs button { color: #a9a8d0; }
 .v2.night .v2-tabs button.on { background: #2f2f74; color: #fff; }
 .v2.night .v2-actions { border-color: #2a2a58; }
-.v2.night .drawer { background: rgb(23 23 58 / 0.9); border-color: #34346a; color: #eeedff; }
 .v2.night .lang { background: #222250; color: #eeedff; }
 .v2.night .lang.on, .v2.night .drawer .item.active { background: #4540d2; color: #fff; }
 .v2.night .bg-red-100, .v2.night .bg-amber-100 { background: #3a1d2c; color: #fecaca; }
 
-/* القائمة الجانبية: زجاج معتم لا يظهر ما خلفه */
-.v2 .drawer { background: rgb(255 255 255 / 0.94); border-color: #fff; backdrop-filter: blur(25px); -webkit-backdrop-filter: blur(25px); }
-.v2 .drawer.right.open { box-shadow: -10px 0 30px rgb(0 0 0 / 0.25); }
-.v2 .drawer.left.open { box-shadow: 10px 0 30px rgb(0 0 0 / 0.25); }
-.v2.night .drawer { background: rgb(26 22 51 / 0.95); }
-
 /* ألوان النصوص في الوضع الليلي فقط */
-.dash.v2.night, .v2.night h1, .v2.night h2, .v2.night b, .v2.night .drawer,
+.dash.v2.night, .v2.night h1, .v2.night h2, .v2.night b,
 .v2.night .text-brand-700, .v2.night .text-brand-900, .v2.night .text-violet-700 { color: #f8fafc; }
 .v2.night .v2-sub, .v2.night .v2-hello p, .v2.night .v2-muted, .v2.night .v2-days,
 .v2.night .text-slate-500, .v2.night .text-slate-600 { color: #94a3b8; }
@@ -250,3 +243,25 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .settings-arrow { width: 0.5rem; height: 0.5rem; flex: none; border: solid #94a3b8; border-width: 0 0 2px 2px; transform: rotate(45deg); }
 [dir="ltr"] .settings-arrow { transform: rotate(-135deg); }
 .v2 .card.settings-logout { width: 100%; padding: 0.9rem; color: #dc2626; font-weight: 700; }
+
+/* القائمة الجانبية: زجاج فاتح، ما خلفها يظهر ألواناً مموهة فقط (في الوضعين) */
+.drawer { overflow: hidden; padding: 0.6rem 0.9rem 0.9rem; border-radius: 38px; }
+.drawer-grip { flex: none; width: 3.2rem; height: 5px; margin: 0 auto 0.75rem; border-radius: 9999px; background: rgb(0 0 0 / 0.2); }
+.drawer-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.drawer-options { flex: none; max-height: 45%; overflow-y: auto; padding-top: 0.75rem; }
+.drawer-foot { flex: none; display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem; padding-top: 0.6rem; border-top: 1px solid rgb(0 0 0 / 0.12); }
+.drawer-foot .item { flex: 1; }
+.drawer-tune { display: flex; flex: none; width: 2.8rem; height: 2.8rem; align-items: center; justify-content: center; border-radius: 9999px; }
+.drawer-card { margin-bottom: 0.6rem; padding: 0.8rem; border-radius: 26px; background: rgb(255 255 255 / 0.6); border: 1px solid #fff; }
+.drawer .item { padding: 0.3rem 0.2rem; font-weight: 600; }
+.drawer .item-icon { display: flex; flex: none; width: 2.7rem; height: 2.7rem; align-items: center; justify-content: center; border-radius: 9999px; background: rgb(255 255 255 / 0.8); color: #3b32a8; }
+.dash.v2 .drawer { background: rgb(233 235 241 / 0.72); border: 1.5px solid rgb(255 255 255 / 0.85); color: #15161c; color-scheme: light;
+  backdrop-filter: blur(28px) saturate(1.3); -webkit-backdrop-filter: blur(28px) saturate(1.3);
+  --color-brand-900: #17174f; --color-brand-700: #3b32a8; --color-violet-700: #4338ca; }
+.dash.v2 .drawer.right.open { box-shadow: -10px 0 30px rgb(0 0 0 / 0.22); }
+.dash.v2 .drawer.left.open { box-shadow: 10px 0 30px rgb(0 0 0 / 0.22); }
+.dash.v2 .drawer .item.active { background: #4540d2; color: #fff; }
+.dash.v2.night .drawer :is(b, h1, h2, .text-brand-700, .text-brand-900, .text-violet-700) { color: #15161c; }
+.dash.v2.night .drawer :is(.text-slate-500, .text-slate-600) { color: #4a4d5a; }
+.dash.v2.night .drawer :is(.btn2, .bg-white) { background: rgb(255 255 255 / 0.75); color: #15161c; }
+.dash.v2.night .drawer .btn2.selected { background: #4540d2; color: #fff; }

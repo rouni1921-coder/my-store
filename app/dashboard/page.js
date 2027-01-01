@@ -171,19 +171,20 @@ export default function Dashboard() {
 
   const item = ([id, label]) => (
     <button key={id} onClick={() => go(id)} className={`item ${tab === id ? "active" : ""}`}>
-      <Icon name={id} className="h-6 w-6 shrink-0" />{label}
+      <span className="item-icon"><Icon name={id} className="h-6 w-6" /></span>{label}
     </button>
   );
 
   return (
     <div className={`dash min-h-screen ${v2 ? "v2" : ""} ${v2 && dark ? "night" : ""}`}>
-      <Drawer open={open} setOpen={setOpen}>
+      <Drawer open={open} setOpen={setOpen} footer={item(sections.find((s) => s[0] === "settings"))}>
+        <div className="drawer-card">
         <div className="flex items-center gap-2">
           <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-xl" />
           <p className="text-xl font-black" dir="ltr">homez ezy life</p>
         </div>
-        <div className="my-5 flex items-center gap-3">
-          <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-amber-300 bg-white text-3xl font-black text-brand-900">
+        <div className="mt-3 flex items-center gap-3">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-3xl border-2 border-dashed border-amber-300 bg-white text-3xl font-black text-brand-900">
             {logo ? <img src={logo} alt="" className="h-full w-full object-cover" /> : store.name.slice(0, 1)}
           </div>
           <div className="min-w-0 flex-1">
@@ -194,8 +195,9 @@ export default function Dashboard() {
             </div>
           </div>
         </div>
+        </div>
         <nav className="flex flex-col gap-1">
-          {sections.slice(0, MAIN).map(item)}
+          {sections.slice(0, MAIN).filter((s) => s[0] !== "settings").map(item)}
           <span className="my-2 border-t border-slate-900/10" />
           {sections.slice(MAIN).map(item)}
           {item(updates)}
