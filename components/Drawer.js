@@ -12,6 +12,7 @@ export default function Drawer({ open, setOpen, children }) {
   const [options, setOptions] = useState(false);
   const press = useRef(null);
   const swipeStart = useRef(null);
+  const button = useRef(null);
 
   useEffect(() => {
     setPrefs(readDrawer());
@@ -19,6 +20,22 @@ export default function Drawer({ open, setOpen, children }) {
     addEventListener("drawer", update);
     return () => { removeEventListener("drawer", update); clearTimeout(press.current?.timer); };
   }, []);
+
+  // تطبيق أندرويد: نستثني مكان الزر من إيماءة الرجوع
+  useEffect(() => {
+    const native = window.RouniNative;
+    if (!native) return;
+    const report = () => {
+      const box = button.current?.getBoundingClientRect();
+      if (!box) return native.exclude(0, 0, 0, 0);
+      const right = box.left > innerWidth / 2;
+      native.exclude(right ? (innerWidth - 48) / innerWidth : 0, Math.max(0, box.top - 20) / innerHeight,
+        right ? 1 : 48 / innerWidth, Math.min(innerHeight, box.bottom + 20) / innerHeight);
+    };
+    report();
+    addEventListener("resize", report);
+    return () => { removeEventListener("resize", report); native.exclude(0, 0, 0, 0); };
+  }, [prefs, open]);
 
   const side = drag?.side || prefs.side;
   const y = drag?.y ?? prefs.y;
@@ -83,7 +100,7 @@ export default function Drawer({ open, setOpen, children }) {
   return (
     <>
       {!open && (
-        <button className={`liquid ${side} ${line ? "line" : ""} ${drag ? "dragging" : ""}`} style={{ top: `clamp(40px, ${y}%, calc(100% - 110px))` }} aria-label="فتح القائمة" {...handle}>
+        <button ref={button} className={`liquid ${side} ${line ? "line" : ""} ${drag ? "dragging" : ""}`} style={{ top: `clamp(40px, ${y}%, calc(100% - 110px))` }} aria-label="فتح القائمة" {...handle}>
           {!line && (
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d={right ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />

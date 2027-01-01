@@ -2,6 +2,10 @@ package dz.rounishop.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Rect;
+import android.os.Build;
+import android.webkit.JavascriptInterface;
+import java.util.Collections;
 import android.net.Uri;
 import android.os.Bundle;
 import android.graphics.Bitmap;
@@ -48,6 +52,8 @@ public class MainActivity extends Activity {
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setUserAgentString(settings.getUserAgentString() + " RouniApp");
+
+        web.addJavascriptInterface(new Bridge(), "RouniNative");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -112,6 +118,20 @@ public class MainActivity extends Activity {
         if (state == null || web.restoreState(state) == null) web.loadUrl(START);
     }
 
+    // الموقع يخبرنا بمكان زر القائمة (نسب من الشاشة) حتى لا يخطف الهاتف السحب منه كإيماءة رجوع
+    private class Bridge {
+        @JavascriptInterface
+        public void exclude(double left, double top, double right, double bottom) {
+            web.post(() -> {
+                if (Build.VERSION.SDK_INT < 29) return;
+                int w = web.getWidth(), h = web.getHeight();
+                Rect rect = new Rect((int) (left * w), (int) (top * h), (int) (right * w), (int) (bottom * h));
+                web.setSystemGestureExclusionRects(rect.isEmpty()
+                    ? Collections.<Rect>emptyList() : Collections.singletonList(rect));
+            });
+        }
+    }
+
     private View buildSplash() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -158,7 +178,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        String url = web.getUrl();
+        boolean home = url != null && url.startsWith(START);
+        if (!home && web.canGoBack()) web.goBack();
+        // لا نغلق التطبيق: نخفيه فقط فيرجع كما تركته دون إعادة تحميل
+        else moveTaskToBack(true);
     }
 }
