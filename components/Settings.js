@@ -4,7 +4,9 @@ import { db, doc, updateDoc } from "../lib/data";
 import { sendPasswordResetEmail, signOut } from "firebase/auth";
 import { auth } from "../lib/firebase";
 import Icon from "./Icon";
-import LangSwitch from "./LangSwitch";
+import LangList from "./LangList";
+import IconStyle from "./IconStyle";
+import { getLang, langs, translate } from "../lib/i18n";
 import { clearCache } from "../lib/cache";
 import { diff } from "../lib/diff";
 import { wilayas } from "../lib/wilayas";
@@ -79,15 +81,16 @@ function StoreLink({ store }) {
 
 // [المعرف، المجموعة، الأيقونة، العنوان، الوصف، المكون أو null للانتقال إلى القسم]
 const cards = [
-  ["language", "التطبيق", "link", "اللغة", "العربية أو English أو Français", LangSwitch],
+  ["language", "التطبيق", "link", "اللغة", "العربية أو English أو Français", LangList],
   ["appearance", "التطبيق", "theme", "المظهر", "الوضع النهاري أو الليلي", Appearance],
+  ["icon", "التطبيق", "settings", "أيقونة الإعدادات", "شكلها ولونها", IconStyle],
   ["drawer", "التطبيق", "menu", "زر القائمة", "مكانه وشكله", DrawerSettings],
   ["updates", "التطبيق", "updates", "التحديثات", "ابحث عن إصدار جديد وثبّته", null],
   ["account", "الحساب", "user", "الحساب الشخصي", "معلومات الحساب وكلمة المرور", Account],
   ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في homez ezy life", null],
   ["info", "المتجر", "home", "معلومات المتجر", "الاسم والهاتف والولاية", Info],
   ["link", "المتجر", "share", "رابط المتجر الإلكتروني", "رابط متجرك لمشاركته مع الزبائن", StoreLink],
-  ["design", "المتجر", "design", "تصميم المتجر", "اللوغو والألوان وصورة الغلاف", null],
+  ["design", "المتجر", "design", "تصميم المتجر", "الخلفية والألوان والأشكال والترتيب", null],
   ["blocked", "المتجر", "user", "الزبائن المحظورون", "قائمة الحظر وإلغاؤه", Blocked],
   ["rates", "التوصيل", "couriers", "أسعار الشحن والتوصيل", "أسعار المنزل والمكتب لكل ولاية", ({ uid }) => <Delivery uid={uid} />],
   ["couriers", "التوصيل", "products", "الربط مع شركات التوصيل", "أشهر 10 شركات والإرسال التلقائي", null],
@@ -99,7 +102,10 @@ const cards = [
 const groups = ["التطبيق", "الحساب", "المتجر", "التوصيل", "التسويق"];
 
 // sub = الصفحة الفرعية المفتوحة، وهي جزء من سجل الشاشات حتى يرجع منها زر الهاتف
+const tints = { "التطبيق": "#4540d2", "الحساب": "#0284c7", "المتجر": "#be123c", "التوصيل": "#047857", "التسويق": "#c2410c" };
+
 export default function Settings(props) {
+  const [search, setSearch] = useState("");
   const selected = cards.find((c) => c[0] === props.sub && c[5]);
 
   if (selected) {
@@ -115,26 +121,48 @@ export default function Settings(props) {
     );
   }
 
+  const lang = getLang();
+  const q = search.trim().toLowerCase();
+  const match = (c) => !q || (c[3] + " " + c[4] + " " + translate(c[3], lang)).toLowerCase().includes(q);
+  const values = { language: langs.find((l) => l[0] === lang)[1], appearance: props.dark ? "الوضع الليلي" : "الوضع النهاري" };
+  const open = (c) => props.go(c[5] ? "settings" : c[0], c[5] && { sub: c[0] });
+
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-bold text-brand-900">الإعدادات</h1>
-      {groups.map((g) => (
-        <section key={g}>
-          <h2 className="mb-2 px-2 text-sm font-bold text-slate-500">{g}</h2>
-          <div className="card settings-group">
-            {cards.filter((c) => c[1] === g).map((c) => (
-              <button key={c[0]} className="settings-row" onClick={() => props.go(c[5] ? "settings" : c[0], c[5] && { sub: c[0] })}>
-                <span className="v2-tile"><Icon name={c[2]} /></span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-bold">{c[3]}</span>
-                  <span className="block text-xs text-slate-500">{c[4]}</span>
-                </span>
-                <span className="settings-arrow" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
+      <input className="input" type="search" placeholder="ابحث في الإعدادات" value={search} onChange={(e) => setSearch(e.target.value)} />
+      {!q && (
+        <button className="card settings-profile" onClick={() => open(cards.find((c) => c[0] === "account"))}>
+          <span className="settings-avatar" data-raw>{props.store.name.slice(0, 1)}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-lg font-bold" data-raw>{props.store.name}</span>
+            <span className="block truncate text-xs text-slate-500" data-raw dir="ltr">{props.user.email}</span>
+          </span>
+          <span className="settings-arrow" aria-hidden="true" />
+        </button>
+      )}
+      {groups.map((g) => {
+        const list = cards.filter((c) => c[1] === g && match(c));
+        if (!list.length) return null;
+        return (
+          <section key={g}>
+            <h2 className="mb-2 px-2 text-sm font-bold text-slate-500">{g}</h2>
+            <div className="card settings-group">
+              {list.map((c) => (
+                <button key={c[0]} className="settings-row" onClick={() => open(c)}>
+                  <span className="settings-icon" style={{ background: tints[g] }}><Icon name={c[2]} /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{c[3]}</span>
+                    <span className="block truncate text-xs text-slate-500">{c[4]}</span>
+                  </span>
+                  {values[c[0]] && <span className="text-xs text-slate-500">{values[c[0]]}</span>}
+                  <span className="settings-arrow" aria-hidden="true" />
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
       <button className="card settings-logout" onClick={() => { clearCache(); signOut(auth); }}>تسجيل الخروج</button>
     </div>
   );

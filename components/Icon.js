@@ -1,3 +1,6 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import { SHAPES, readIcon, watchIcon } from "../lib/settingsIcon";
 // أيقونات خطية بسيطة
 const paths = {
   home: "M4 18a8 8 0 1 1 16 0M12 16l4-5M3 18h18",
@@ -27,9 +30,11 @@ const paths = {
 };
 
 export default function Icon({ name, className = "h-6 w-6" }) {
+  const [shape, color] = useSyncExternalStore(watchIcon, readIcon, () => "sun|").split("|");
+  const own = name === "settings";
   return (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={paths[name]} fill="currentColor" fillOpacity="0.16" />
+    <svg className={className} style={own && color ? { color } : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={(own && SHAPES[shape]) || paths[name]} fill="currentColor" fillOpacity="0.16" />
     </svg>
   );
 }

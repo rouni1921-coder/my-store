@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { db, collection, getDocs } from "../lib/data";
-import { useDoc } from "../lib/useDoc";
+import { useSynced } from "../lib/useSynced";
+import ThemeEditor from "./ThemeEditor";
 import { moveToTrash } from "../lib/trash";
 
 export default function LandingPages({ uid, store }) {
@@ -24,13 +25,16 @@ export default function LandingPages({ uid, store }) {
           {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
-      {id && <PageForm key={id} onDeleted={() => setId("")} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
+      {id && <PageForm key={id} product={products.find((p) => p.id === id)} onDeleted={() => setId("")} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
     </div>
   );
 }
 
-function PageForm({ uid, id, link, onDeleted }) {
-  const { data, change, save, message } = useDoc(`stores/${uid}/pages/${id}`, { headline: "", points: "" });
+function PageForm({ uid, id, link, onDeleted, product }) {
+  const { data, setData, save, message, setMessage } = useSynced(`stores/${uid}/pages/${id}`, { headline: "", points: "", note: "" });
+  const design = useSynced(`stores/${uid}/config/design`, {}).data;
+  const set = (patch) => { setData((d) => ({ ...d, ...patch })); setMessage(""); };
+  const change = (e) => set({ [e.target.name]: e.target.value });
   const [copied, setCopied] = useState(false);
   async function remove() {
     if (!confirm("نقل صفحة الهبوط إلى سلة المحذوفات؟")) return;
@@ -41,11 +45,13 @@ function PageForm({ uid, id, link, onDeleted }) {
       alert("تعذر الحذف: " + e.code);
     }
   }
-  if (!data) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
+  if (!data || !design) return <p className="text-center">{message || "جارٍ التحميل..."}</p>;
   return (
     <form onSubmit={save} className="card space-y-3">
       <input className="input" name="headline" maxLength={120} placeholder="عنوان جذاب" value={data.headline} onChange={change} />
       <textarea className="input" name="points" rows={5} maxLength={1000} placeholder="ميزة في كل سطر" value={data.points} onChange={change} />
+      <textarea className="input" name="note" rows={3} maxLength={500} placeholder="نص إضافي (ضمان، طريقة الاستعمال...)" value={data.note} onChange={change} />
+      <ThemeEditor uid={uid} value={data} store={design} set={set} product={product} />
       {message && <p className="text-center">{message}</p>}
       <button className="btn">حفظ</button>
       <div className="flex gap-2">

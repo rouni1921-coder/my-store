@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { db, collection, documentId, getDocs, limit, orderBy, query, startAfter, where } from "../lib/data";
-import { cdn } from "../lib/image";
+import { Button, Picture, Price, cardStyle } from "./StoreLook";
+import { themeOf } from "../lib/theme";
 import { keepClickIds, startPixel, startSnap, startTikTok } from "../lib/pixel";
 
 export default function StoreProducts({ store, first }) {
@@ -10,7 +11,7 @@ export default function StoreProducts({ store, first }) {
   const [term, setTerm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const color = store.design.color || "#5b21b6";
+  const theme = themeOf(store.design);
 
   useEffect(() => {
     startPixel(store.pixels.facebook);
@@ -51,17 +52,14 @@ export default function StoreProducts({ store, first }) {
         <button className="btn2 shrink-0" disabled={busy}>بحث</button>
       </form>
       {error && <p className="text-center text-red-600">{error}</p>}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className={`grid gap-3 md:grid-cols-3 ${theme.columns === "1" ? "grid-cols-1" : "grid-cols-2"}`}>
         {list.length === 0 && <p className="col-span-full text-center">{term ? "لا توجد نتيجة." : "لا توجد منتجات بعد."}</p>}
         {list.map((p) => (
-          <a key={p.id} href={`/s/${store.slug}/p/${p.id}`} className="card p-2 text-right">
-            {p.image && <img src={cdn(p.image, 500)} alt={p.name} loading="lazy" className="aspect-square w-full rounded-xl object-cover" />}
-            <p className="mt-2 font-bold">{p.name}</p>
-            <p className="font-black text-violet-700">
-              {p.sale || p.price} دج
-              {p.sale > 0 && <s className="mr-2 text-sm font-normal text-slate-400">{p.price}</s>}
-            </p>
-            <span className="btn mt-2 p-2" style={{ background: color }}>اطلب الآن</span>
+          <a key={p.id} href={`/s/${store.slug}/p/${p.id}`} className="card p-2 text-center" style={cardStyle(theme)}>
+            <Picture t={theme} product={p} width={500} />
+            <p data-raw className="mt-2 font-bold">{p.name}</p>
+            <Price t={theme} product={p} />
+            <Button t={theme}>اطلب الآن</Button>
           </a>
         ))}
       </div>

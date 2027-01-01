@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import StoreHeader from "./StoreHeader";
 import StoreProducts from "./StoreProducts";
+import { Background } from "./StoreLook";
+import { themeOf } from "../lib/theme";
 import ProductView from "./ProductView";
 
 const Note = ({ children }) => <p className="p-10 text-center">{children}</p>;
@@ -29,8 +31,10 @@ export default function StoreApp() {
   if (!data) return <Note>المتجر غير متاح</Note>;
   const { store } = data;
   if (id && !data.product) return <Note>المنتج غير متوفر. <a className="underline" href={"/s/" + store.slug}>عرض المتجر</a></Note>;
+  const theme = themeOf(store.design, id ? data.page : null);
   return (
-    <main className="mx-auto max-w-4xl p-4">
+    <main className="mx-auto max-w-4xl p-4" style={{ color: theme.textColor }}>
+      <Background t={theme} />
       <StoreHeader store={store} />
       {id
         ? <ProductView store={store} product={data.product} page={data.page} extra={data.extra} />

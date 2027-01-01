@@ -1,15 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { db, collection, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "../lib/data";
 import { wilayas } from "../lib/wilayas";
 import { loadCommunes } from "../lib/communes";
 import { keepClickIds, startPixel, startSnap, startTikTok, track } from "../lib/pixel";
 import { cdn } from "../lib/image";
+import { Picture, Price, cardStyle } from "./StoreLook";
 import VideoPlayer from "./VideoPlayer";
 import { validPhone } from "../lib/phone.mjs";
 import { discountOf, offerFor, subtotalOf } from "../lib/pricing.mjs";
 
-export default function OrderForm({ data, product, extra, page, color, back }) {
+export default function OrderForm({ data, product, extra, page, theme, back }) {
   const sending = useRef(false);
   const saved = useRef("");
   const [addExtra, setAddExtra] = useState(false);
@@ -125,22 +126,16 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
       </div>
     );
 
-  return (
-    <div className="mx-auto max-w-md space-y-3">
-      <button className="btn2" onClick={back}>رجوع</button>
-      <div className="card">
-        {product.image && <img src={cdn(product.image, 900)} alt={product.name} className="w-full rounded-xl" />}
-        <VideoPlayer link={product.video} />
-        <p className="mt-2 text-lg font-bold">{product.name}</p>
-        {page?.headline && <p className="my-2 text-2xl font-black" style={{ color }}>{page.headline}</p>}
-        <p className="whitespace-pre-line text-slate-600">{product.description}</p>
-        {page?.points && (
-          <ul className="mt-2 space-y-1">
-            {page.points.split("\n").filter(Boolean).map((line, i) => <li key={i}>✅ {line}</li>)}
-          </ul>
-        )}
-      </div>
-      <form onSubmit={submit} className="card space-y-3">
+  const blocks = {
+    image: (product.image || product.video) && (<><Picture t={theme} product={product} width={900} /><VideoPlayer link={product.video} /></>),
+    name: (<p data-raw className="text-lg font-bold">{product.name}</p>),
+    headline: page?.headline && (<p className="text-2xl font-black" style={{ color: theme.color }}>{page.headline}</p>),
+    price: (<div className="text-xl"><Price t={theme} product={product} /></div>),
+    text: product.description && (<p className="whitespace-pre-line">{product.description}</p>),
+    points: page?.points && (<ul className="space-y-1">{page.points.split("\n").filter(Boolean).map((line, i) => <li key={i}>✅ {line}</li>)}</ul>),
+    note: page?.note && (<p className="whitespace-pre-line">{page.note}</p>),
+    form: (
+      <form onSubmit={submit} className="card sf-form space-y-3">
         <input className="input" name="name" required maxLength={60} placeholder="الاسم الكامل" value={form.name} onChange={change} />
         <input className="input" name="phone" type="tel" required pattern="0[5-7][0-9]{8}" placeholder="رقم الهاتف" value={form.phone} onChange={change} onBlur={saveCart} />
         <p className="text-xs text-slate-500">قد يتصل بك البائع لإكمال طلبك.</p>
@@ -190,8 +185,25 @@ export default function OrderForm({ data, product, extra, page, color, back }) {
           <p className="text-lg font-black">المجموع: {total} دج</p>
         </div>
         {error && <p className="text-red-600">{error}</p>}
-        <button className="btn" style={{ background: color }} disabled={busy}>{busy ? "انتظر..." : "تأكيد الطلب (الدفع عند الاستلام)"}</button>
+        <button className={`btn sf-btn ${theme.buttonShape}`} style={{ background: theme.color }} disabled={busy}>{busy ? "انتظر..." : theme.buttonText || "تأكيد الطلب (الدفع عند الاستلام)"}</button>
       </form>
+    ),
+  };
+
+  // العناصر المتتالية تجتمع في بطاقة واحدة، والاستمارة في بطاقتها
+  const groups = [];
+  for (const k of theme.order.split(",")) {
+    const last = groups.at(-1);
+    if (k === "form" || !last || last[0] === "form") groups.push([k]);
+    else last.push(k);
+  }
+
+  return (
+    <div className="mx-auto max-w-md space-y-3">
+      <button className="btn2" onClick={back}>رجوع</button>
+      {groups.map((g) => g[0] === "form"
+        ? <Fragment key="form">{blocks.form}</Fragment>
+        : g.some((k) => blocks[k]) && <div key={g[0]} className="card space-y-2" style={cardStyle(theme)}>{g.map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}</div>)}
     </div>
   );
 }
