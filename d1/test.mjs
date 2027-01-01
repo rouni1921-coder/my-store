@@ -613,3 +613,14 @@ console.log("الصور ✅");
   assert.equal(featureOn("home2", true, { home2: false }), true);
   console.log("home2 + features ok");
 }
+
+// إصدارات التطبيق
+{
+  const assert = (await import("node:assert")).strict;
+  const { newest, parseTag, downloadUrl } = await import("../lib/appUpdate.js");
+  assert.equal(newest(["app-9", "app-14", "homez-20"], "app").number, 14);
+  assert.equal(newest(["app-9"], "homez"), null);
+  assert.equal(parseTag("app-1x"), null);
+  assert.ok(downloadUrl(parseTag("homez-3")).endsWith("/homez-3/homez.apk"));
+  console.log("app update ok");
+}

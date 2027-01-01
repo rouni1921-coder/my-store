@@ -198,7 +198,7 @@ export default function Dashboard() {
           {sections.slice(0, MAIN).map(item)}
           <span className="my-2 border-t border-slate-900/10" />
           {sections.slice(MAIN).map(item)}
-          {admin && item(updates)}
+          {item(updates)}
         </nav>
         <button className="mt-4 shrink-0 border-t border-slate-900/10 pt-4 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
       </Drawer>

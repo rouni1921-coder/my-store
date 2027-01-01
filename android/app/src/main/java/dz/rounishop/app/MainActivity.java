@@ -1,7 +1,15 @@
 package dz.rounishop.app;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.UUID;
 import android.graphics.Rect;
 import android.os.Build;
 import android.webkit.JavascriptInterface;
@@ -36,6 +44,11 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private View splash;
     private boolean failed;
+    private static final String RELEASES = "https://github.com/rouni1921-coder/my-store/releases/download/";
+    private static final String INSTALL = "dz.rounishop.INSTALL";
+    // رمز سري حتى لا يستطيع تطبيق آخر تزييف رد المثبّت
+    private static final String TOKEN = UUID.randomUUID().toString();
+    private volatile boolean updating;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable timeout = () -> {
         web.stopLoading();
@@ -120,6 +133,24 @@ public class MainActivity extends Activity {
 
     // الموقع يخبرنا بمكان زر القائمة (نسب من الشاشة) حتى لا يخطف الهاتف السحب منه كإيماءة رجوع
     private class Bridge {
+        // نوع النسخة ورقمها، مثل app-15
+        @JavascriptInterface
+        public String info() {
+            try {
+                return flavor() + "-" + getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
+        // الموقع يعطينا الوسم فقط، والرابط نبنيه هنا من مستودعنا
+        @JavascriptInterface
+        public void update(String tag) {
+            if (updating || tag == null || !tag.matches(flavor() + "-[0-9]+")) return;
+            updating = true;
+            new Thread(() -> download(tag)).start();
+        }
+
         @JavascriptInterface
         public void exclude(double left, double top, double right, double bottom) {
             web.post(() -> {
@@ -129,6 +160,71 @@ public class MainActivity extends Activity {
                 web.setSystemGestureExclusionRects(rect.isEmpty()
                     ? Collections.<Rect>emptyList() : Collections.singletonList(rect));
             });
+        }
+    }
+
+    private String flavor() {
+        return getPackageName().endsWith(".homez") ? "homez" : "app";
+    }
+
+    private void report(String state, int percent) {
+        web.post(() -> web.evaluateJavascript(
+            "window.appUpdate && window.appUpdate('" + state + "', " + percent + ")", null));
+    }
+
+    // تحميل النسخة الجديدة وتسليمها لمثبّت أندرويد، وهو يتحقق من التوقيع ويطلب موافقة المستخدم
+    private void download(String tag) {
+        PackageInstaller.Session session = null;
+        try {
+            String file = flavor().equals("homez") ? "homez.apk" : "HomezEzyLife.apk";
+            HttpURLConnection connection = (HttpURLConnection) new URL(RELEASES + tag + "/" + file).openConnection();
+            connection.setConnectTimeout(20000);
+            connection.setReadTimeout(30000);
+            if (connection.getResponseCode() != 200) throw new IOException("HTTP " + connection.getResponseCode());
+            int total = connection.getContentLength();
+
+            PackageInstaller installer = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params =
+                new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(getPackageName());
+            session = installer.openSession(installer.createSession(params));
+
+            try (InputStream in = connection.getInputStream();
+                 OutputStream out = session.openWrite("app.apk", 0, total > 0 ? total : -1)) {
+                byte[] buffer = new byte[65536];
+                int read, done = 0, shown = -1;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    done += read;
+                    int percent = total > 0 ? (int) (done * 100L / total) : 0;
+                    if (percent != shown) report("downloading", shown = percent);
+                }
+                if (total > 0 && done != total) throw new IOException("incomplete");
+                session.fsync(out);
+            }
+
+            Intent intent = new Intent(this, MainActivity.class).setAction(INSTALL).putExtra("token", TOKEN);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            session.commit(PendingIntent.getActivity(this, 0, intent, flags).getIntentSender());
+            report("install", 100);
+        } catch (Exception e) {
+            if (session != null) session.abandon();
+            report("error", 0);
+        } finally {
+            updating = false;
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (!INSTALL.equals(intent.getAction()) || !TOKEN.equals(intent.getStringExtra("token"))) return;
+        int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+            Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+            if (confirm != null) startActivity(confirm);
+        } else if (status != PackageInstaller.STATUS_SUCCESS) {
+            report("error", 0);
         }
     }
 

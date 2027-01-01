@@ -82,6 +82,7 @@ const cards = [
   ["language", "التطبيق", "link", "اللغة", "العربية أو English أو Français", LangSwitch],
   ["appearance", "التطبيق", "theme", "المظهر", "الوضع النهاري أو الليلي", Appearance],
   ["drawer", "التطبيق", "menu", "زر القائمة", "مكانه وشكله", DrawerSettings],
+  ["updates", "التطبيق", "updates", "التحديثات", "ابحث عن إصدار جديد وثبّته", null],
   ["account", "الحساب", "user", "الحساب الشخصي", "معلومات الحساب وكلمة المرور", Account],
   ["subscription", "الحساب", "subscription", "إدارة الاشتراك", "مراجعة وتجديد اشتراكك في homez ezy life", null],
   ["info", "المتجر", "home", "معلومات المتجر", "الاسم والهاتف والولاية", Info],
