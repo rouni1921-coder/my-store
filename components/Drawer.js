@@ -4,7 +4,7 @@ import { drawerDefaults, readDrawer, saveDrawer } from "../lib/drawer";
 
 const HOLD = 300;
 
-// القائمة الجانبية وزرها: ضغطة أو سحب للداخل للفتح، وضغط مطول ثم سحب لتغيير مكانه
+// القائمة الجانبية وزرها: ضغطة أو سحب نحو وسط الشاشة للفتح، وسحب لأعلى أو أسفل (أو ضغط مطول) لتغيير مكانه
 export default function Drawer({ open, setOpen, children }) {
   const [prefs, setPrefs] = useState(drawerDefaults);
   const [drag, setDrag] = useState(null);
@@ -43,7 +43,14 @@ export default function Drawer({ open, setOpen, children }) {
       const p = press.current;
       if (!p) return;
       if (p.long) { p.moved = true; return setDrag(place(e)); }
-      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) { clearTimeout(p.timer); p.moved = true; }
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (Math.hypot(dx, dy) <= 10) return;
+      clearTimeout(p.timer);
+      p.moved = true;
+      // سحب عمودي: تحريك الزر مباشرة
+      if (Math.abs(dy) > Math.abs(dx)) { p.long = true; return setDrag(place(e)); }
+      // سحب نحو وسط الشاشة: فتح القائمة فوراً
+      if (dx * (right ? -1 : 1) > 0) { press.current = null; setOpen(true); }
     },
     onPointerUp: (e) => {
       const p = press.current;
@@ -56,7 +63,7 @@ export default function Drawer({ open, setOpen, children }) {
         const next = { ...prefs, ...place(e) };
         setPrefs(next);
         saveDrawer(next);
-      } else if (!p.moved || (e.clientX - p.x) * (right ? -1 : 1) > 20) setOpen(true);
+      } else if (!p.moved) setOpen(true);
     },
     onPointerCancel: cancel,
     onContextMenu: (e) => e.preventDefault(),
@@ -73,7 +80,11 @@ export default function Drawer({ open, setOpen, children }) {
   return (
     <>
       {!open && (
-        <button className={`liquid ${side} ${drag ? "dragging" : ""}`} style={{ top: `clamp(40px, ${y}%, calc(100% - 110px))` }} aria-label="فتح القائمة" {...handle} />
+        <button className={`liquid ${side} ${drag ? "dragging" : ""}`} style={{ top: `clamp(40px, ${y}%, calc(100% - 110px))` }} aria-label="فتح القائمة" {...handle}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d={right ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+          </svg>
+        </button>
       )}
       {open && <div className="fixed inset-0 z-40 bg-black/45" onClick={() => setOpen(false)} />}
       <aside className={`drawer ${side} ${open ? "open" : ""}`} inert={!open} {...close}>{children}</aside>

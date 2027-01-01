@@ -136,19 +136,20 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .v2-tabs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.45rem 0; border-radius: 22px; color: #475569; font-size: 0.75rem; font-weight: 700; }
 .v2-tabs button.on { background: #ede9fe; color: #3730a3; }
 
-/* زر القائمة الرقيق على الحافة */
+/* زر القائمة: نصف دائرة خضراء شفافة على الحافة */
 .liquid {
-  position: fixed; z-index: 35; width: 15px; height: 55px; transform: translateY(-50%); padding: 0;
-  background: #4f46e5; border: 1.5px solid rgb(255 255 255 / 0.85);
+  position: fixed; z-index: 35; width: 28px; height: 57px; transform: translateY(-50%); padding: 0;
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  background: rgb(31 82 58 / 0.62); border: 1px solid rgb(255 255 255 / 0.4);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   transition: width 0.15s, height 0.15s;
 }
-.liquid::before { content: ""; position: absolute; inset-block: -8px; width: 34px; }
-.liquid.right { right: 0; border-right: 0; border-radius: 10px 0 0 10px; box-shadow: -2px 0 10px rgb(0 0 0 / 0.35); }
-.liquid.left { left: 0; border-left: 0; border-radius: 0 10px 10px 0; box-shadow: 2px 0 10px rgb(0 0 0 / 0.35); }
+.liquid::before { content: ""; position: absolute; inset-block: -6px; width: 40px; }
+.liquid.right { right: 0; border-right: 0; border-radius: 57px 0 0 57px / 50% 0 0 50%; box-shadow: -2px 2px 10px rgb(0 0 0 / 0.18); }
+.liquid.left { left: 0; border-left: 0; border-radius: 0 57px 57px 0 / 0 50% 50% 0; box-shadow: 2px 2px 10px rgb(0 0 0 / 0.18); }
 .liquid.right::before { right: 0; }
 .liquid.left::before { left: 0; }
-.liquid.dragging { width: 22px; height: 62px; }
+.liquid.dragging { width: 34px; height: 66px; }
 @media (prefers-reduced-motion: reduce) { .liquid { transition: none; } }
 
 .v2-link { display: flex; align-items: center; gap: 0.5rem; }
@@ -221,3 +222,14 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .v2 .drawer.right.open { box-shadow: -10px 0 30px rgb(0 0 0 / 0.25); }
 .v2 .drawer.left.open { box-shadow: 10px 0 30px rgb(0 0 0 / 0.25); }
 .v2.night .drawer { background: rgb(26 22 51 / 0.95); }
+
+/* ألوان النصوص في الوضع الليلي فقط */
+.dash.v2.night, .v2.night h1, .v2.night h2, .v2.night b, .v2.night .drawer,
+.v2.night .text-brand-700, .v2.night .text-brand-900, .v2.night .text-violet-700 { color: #f8fafc; }
+.v2.night .v2-sub, .v2.night .v2-hello p, .v2.night .v2-muted, .v2.night .v2-days,
+.v2.night .text-slate-500, .v2.night .text-slate-600 { color: #94a3b8; }
+.v2.night button.bg-violet-50 { color: #0f172a; }
+.v2.night span.bg-violet-50 { color: #4338ca; }
+.v2.night button.text-slate-600, .v2.night .v2-tabs button, .v2.night .lang:not(.on),
+.v2.night main > p.text-center.text-slate-500 { color: #64748b; }
+.v2.night .v2-tabs button.on { color: #f8fafc; }
