@@ -152,7 +152,7 @@ export default function Reports({ uid, go }) {
       <div className="card space-y-2"><p className="font-bold">منحنى المبيعات (مؤكدة ومسلّمة)</p><Line points={r.trend} /></div>
       <div className="card space-y-2"><p className="font-bold">حالة الطلبيات</p><Donut status={r.status} total={r.total} /></div>
       <div className="card space-y-2"><p className="font-bold">أوقات كثرة الطلبيات</p><Bars hours={r.hours} /></div>
-      <WilayaStats orders={data.orders} days={days} />
+      <WilayaStats orders={data.orders} products={data.products} finance={data.finance} days={days} />
       <Top title="الأكثر مبيعاً" rows={r.best} field="sold" format={(n) => n + " قطعة"} color="#0f766c" />
       <Top title="الأكثر ربحاً" rows={r.profitable} field="profit" format={dz} color="#059669" />
       <Top title="الأكثر إرجاعاً (روتور)" rows={r.mostReturned} field="returned" format={(n) => n + " قطعة"} color="#dc2626" />

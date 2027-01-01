@@ -581,3 +581,15 @@ console.log("الصور ✅");
   assert.deepEqual([r.sales, r.packaging, r.ads, r.net], [1400, 100, 700, 1400 - 1000 - 200 - 700 - 100]);
   console.log("التوصيل المجاني و CAPI والربح ✅");
 }
+
+// تحليلات الولايات
+{
+  const { wilayaReport } = await import("../lib/report.js");
+  const o = (wilaya, status, extra) => ({ wilaya, status, productId: "p1", qty: 1, total: 1400, fee: 400, type: "home", at: Date.now(), ...extra });
+  const r = wilayaReport([o(16, "delivered"), o(16, "returned"), o(16, "cancelled"), o(35, "new"), o(0, "new", { type: "digital" })],
+    [{ id: "p1", name: "p" }], { items: { p1: { cost: 500 } }, returnFee: 200, ads: 9000 }, 7);
+  assert.equal(r.total, 3);
+  assert.deepEqual(r.rows[16], { n: 2, ok: 1, back: 1, net: 300, missing: 0 });
+  assert.equal(r.rows[35].n, 1);
+  console.log("تحليلات الولايات ✅");
+}
