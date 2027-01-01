@@ -593,3 +593,24 @@ console.log("الصور ✅");
   assert.equal(r.rows[35].n, 1);
   console.log("تحليلات الولايات ✅");
 }
+
+// أرقام الرئيسية الجديدة والتحديثات المعلّقة
+{
+  const assert = (await import("node:assert")).strict;
+  const { homeStats, change } = await import("../lib/homeStats.js");
+  const { featureOn } = await import("../lib/features.js");
+  const now = new Date(2027, 0, 14, 15).getTime(), day = 86400000;
+  const o = (ago, phone) => ({ at: now - ago * day, phone, productId: "p", productName: "x", qty: 1, total: 1000, fee: 0, status: "delivered" });
+  const s = homeStats([o(0, "a"), o(1, "a"), o(8, "b")], [], { items: { p: { cost: 400 } } }, now);
+  assert.equal(s.net, 1200);
+  assert.equal(s.netChange, 100);
+  assert.equal(s.orders, 2);
+  assert.equal(s.customers, 1);
+  assert.equal(s.days.length, 7);
+  assert.equal(s.days[6].value, 600);
+  assert.equal(change(5, 0), null);
+  assert.equal(featureOn("home2", false, { home2: true }), false);
+  assert.equal(featureOn("home2", true, { home2: true }), true);
+  assert.equal(featureOn("home2", true, {}), false);
+  console.log("home2 + features ok");
+}

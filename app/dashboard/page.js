@@ -27,6 +27,9 @@ import Subscription from "../../components/Subscription";
 import Trash from "../../components/Trash";
 import { clearCache, packOrder, readCache, writeCache } from "../../lib/cache";
 import Skeleton from "../../components/Skeleton";
+import HomeV2 from "../../components/HomeV2";
+import Updates from "../../components/Updates";
+import { featureOn, readPreview, savePreview } from "../../lib/features";
 import VerifyEmail from "../../components/VerifyEmail";
 
 // نفس ترتيب القائمة المعتاد، والإضافات تحت الخط
@@ -46,6 +49,8 @@ const sections = [
   ["subscription", "الاشتراك والدفع", Subscription],
 ];
 const MAIN = 10;
+const updates = ["updates", "التحديثات", Updates];
+const tabs = [["house", "الرئيسية"], ["orders", "الطلبات"], ["products", "المنتجات"], ["settings", "الإعدادات"]];
 
 export default function Dashboard() {
   const router = useRouter();
@@ -61,6 +66,8 @@ export default function Dashboard() {
   const [count, setCount] = useState(null);
   const [suspects, setSuspects] = useState(0);
   const [logo, setLogo] = useState("");
+  const [preview, setPreview] = useState({});
+  useEffect(() => { setPreview(readPreview()); }, []);
 
   const uid = user?.uid;
   useEffect(() => {
@@ -115,7 +122,11 @@ export default function Dashboard() {
   if (error) return <p className="p-10 text-center text-red-600">{error}</p>;
   if (!store?.slug) return <StoreSetup user={user} store={store} onDone={setStore} />;
 
-  const [, title, Current] = sections.find((s) => s[0] === tab);
+  const admin = isAdmin(user);
+  const v2 = featureOn("home2", admin, preview);
+  const [, title, found] = [...sections, updates].find((s) => s[0] === tab);
+  const Current = v2 && tab === "home" ? HomeV2 : found;
+  const changePreview = (next) => { savePreview(next); setPreview(next); };
   const path = "/s/" + store.slug;
   const go = (id) => { setTab(id); setOpen(false); setMenu(false); scrollTo(0, 0); };
 
@@ -136,8 +147,8 @@ export default function Dashboard() {
   );
 
   return (
-    <div className="dash min-h-screen">
-      <Drawer open={open} setOpen={setOpen}>
+    <div className={`dash min-h-screen ${v2 ? "v2" : ""}`}>
+      <Drawer open={open} setOpen={setOpen} liquid={v2}>
         <div className="flex items-center gap-2">
           <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-xl" />
           <p className="text-xl font-black" dir="ltr">homez ezy life</p>
@@ -159,10 +170,41 @@ export default function Dashboard() {
           {sections.slice(0, MAIN).map(item)}
           <span className="my-2 border-t border-slate-900/10" />
           {sections.slice(MAIN).map(item)}
+          {admin && item(updates)}
         </nav>
         <button className="mt-4 shrink-0 border-t border-slate-900/10 pt-4 pb-2 font-bold" onClick={installApp}>حمّل تطبيق المنصة</button>
       </Drawer>
 
+      {v2 ? (
+        <header className="v2-header">
+          <p className="v2-brand" dir="ltr"><span className="v2-tile"><Icon name="house" /></span>Home Easy Life</p>
+          <button className="v2-tile v2-bell" aria-label="طلبية جديدة" onClick={() => { setSearch(""); go("orders"); }}>
+            <Icon name="bell" />{count > 0 && <i>{count}</i>}
+          </button>
+          {tab === "home" && (
+            <div className="v2-hello">
+              <button className="v2-tile" aria-label="الحساب" onClick={() => setMenu(!menu)}><Icon name="user" /></button>
+              <div>
+                <h1>مرحباً، <span data-raw>{store.name}</span></h1>
+                <p>لوحة تحكم متجرك</p>
+              </div>
+            </div>
+          )}
+          {tab === "orders" && (
+            <form className="v2-search" onSubmit={(e) => { e.preventDefault(); setSearch(e.target.q.value.trim()); }}>
+              <input name="q" placeholder="البحث عن طلبية (هاتف أو اسم)" />
+              <button aria-label="بحث"><Icon name="search" /></button>
+            </form>
+          )}
+          {menu && tab === "home" && (
+            <div className="v2-card v2-menu">
+              <p className="truncate text-sm text-slate-600" dir="ltr">{user.email}</p>
+              {isAdmin(user) && <Link href="/admin" className="btn2 block">المدير العام</Link>}
+              <button className="btn2 w-full text-red-600" onClick={() => { clearCache(); signOut(auth); }}>خروج</button>
+            </div>
+          )}
+        </header>
+      ) : (
       <header className="glass sticky top-0 z-20 mx-2 flex flex-wrap items-center gap-2 rounded-b-3xl p-3">
         <button className="bubble" aria-label="القائمة" onClick={() => setOpen(true)}><Icon name="menu" /></button>
         <form className="order-last flex w-full overflow-hidden rounded-full border border-white/70 bg-white/60 md:order-none md:w-80"
@@ -185,6 +227,7 @@ export default function Dashboard() {
           )}
         </div>
       </header>
+      )}
       {store.active === false && (
         <p className="bg-red-100 p-3 text-center text-red-700">متجرك موقوف حالياً، تواصل مع إدارة المنصة.</p>
       )}
@@ -194,11 +237,19 @@ export default function Dashboard() {
             ⚠️ {suspects} طلبية مشبوهة / مكررة
           </button>
         )}
-        {tab !== "settings" && tab !== "subscription" && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
-        <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} />
+        {tab !== "settings" && tab !== "subscription" && !(v2 && tab === "home") && <h1 className="mb-3 text-xl font-bold text-brand-900">{title}</h1>}
+        <Current key={tab + search} uid={user.uid} user={user} store={store} setStore={setStore} go={go} search={search} preview={preview} setPreview={changePreview} />
         <p className="mt-6 text-center text-sm text-slate-500">© {new Date().getFullYear()} homez ezy life</p>
       </main>
-      <NavBar tab={tab} go={go} />
+      {v2 ? (
+        <nav className="v2-tabs">
+          {tabs.map(([id, label]) => (
+            <button key={id} className={tab === (id === "house" ? "home" : id) ? "on" : ""} aria-current={tab === (id === "house" ? "home" : id) ? "page" : undefined} onClick={() => { setSearch(""); go(id === "house" ? "home" : id); }}>
+              <Icon name={id} /><span>{label}</span>
+            </button>
+          ))}
+        </nav>
+      ) : <NavBar tab={tab} go={go} />}
     </div>
   );
 }

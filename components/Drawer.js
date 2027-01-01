@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { drawerDefaults, readDrawer, saveDrawer } from "../lib/drawer";
 
 // القائمة الجانبية ومقبضها: ضغطة أو سحب للفتح، ضغط مطول ثم سحب لتغيير مكانه
-export default function Drawer({ open, setOpen, children }) {
+export default function Drawer({ open, setOpen, children, liquid }) {
   const [prefs, setPrefs] = useState(drawerDefaults);
   const [drag, setDrag] = useState(null);
   const press = useRef(null);
@@ -53,6 +53,44 @@ export default function Drawer({ open, setOpen, children }) {
     onContextMenu: (e) => e.preventDefault(),
     onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); } },
   };
+  // الزر الزجاجي: سحب عمودي لتحريكه، ضغطة أو سحب قصير للداخل للفتح، وسحبه للنصف الآخر ينقله
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    if (!liquid || open || drag || idle) return;
+    const timer = setTimeout(() => setIdle(true), 2500);
+    return () => clearTimeout(timer);
+  }, [liquid, open, drag, idle, prefs]);
+
+  const glass = {
+    onPointerDown: (e) => {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setIdle(false);
+      press.current = { x: e.clientX, y: e.clientY, moved: false };
+    },
+    onPointerMove: (e) => {
+      const p = press.current;
+      if (!p) return;
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) p.moved = true;
+      if (p.moved) setDrag(place(e));
+    },
+    onPointerUp: (e) => {
+      const p = press.current;
+      press.current = null;
+      if (!p) return;
+      setDrag(null);
+      if (!p.moved) return setOpen(true);
+      const next = place(e);
+      const inward = (e.clientX - p.x) * (right ? -1 : 1);
+      if (next.side === prefs.side && inward > 40 && inward > Math.abs(e.clientY - p.y)) return setOpen(true);
+      const saved = { ...prefs, ...next };
+      setPrefs(saved);
+      saveDrawer(saved);
+    },
+    onPointerCancel: () => { press.current = null; setDrag(null); },
+    onContextMenu: handle.onContextMenu,
+    onKeyDown: handle.onKeyDown,
+  };
+
   const close = {
     onTouchStart: (e) => { swipeStart.current = e.touches[0].clientX; },
     onTouchEnd: (e) => {
@@ -63,7 +101,12 @@ export default function Drawer({ open, setOpen, children }) {
 
   return (
     <>
-      {!open && (
+      {!open && liquid && (
+        <button className={`liquid ${side} ${drag ? "dragging" : idle ? "idle" : ""}`} style={{ top: y + "%" }} aria-label="فتح القائمة" {...glass}>
+          <span>{right ? "‹" : "›"}</span>
+        </button>
+      )}
+      {!open && !liquid && (
         <button className={`drawer-handle ${prefs.handle} ${side} ${prefs.size} ${drag ? "dragging" : ""}`} style={{ top: y + "%", "--handle": prefs.color }} aria-label="فتح القائمة" {...handle}>
           <span>{prefs.handle === "half" ? (right ? "‹" : "›") : ""}</span>
         </button>
