@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import StoreArt from "./StoreArt";
 
 const money = (n) => Math.round(n).toLocaleString("en-US");
 const statuses = { new: "جديد", confirmed: "مؤكد", shipping: "قيد التوصيل", delivered: "مسلّمة", returned: "مرتجعة (روتور)", cancelled: "ملغى" };
@@ -25,14 +26,14 @@ function Chart({ days }) {
       <svg viewBox="0 0 300 104" role="img" aria-label="منحنى الربح لآخر 7 أيام">
         <defs>
           <linearGradient id="v2fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#38bdf8" stopOpacity="0.45" />
-            <stop offset="1" stopColor="#38bdf8" stopOpacity="0" />
+            <stop offset="0" stopColor="#a78bfa" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
           </linearGradient>
         </defs>
         {points.map(([x, y]) => <path key={x} d={`M${x} ${y}V102`} stroke="#fff" strokeOpacity="0.18" strokeDasharray="3 3" />)}
         <path d={`${path} V102 H${points[0][0]} Z`} fill="url(#v2fill)" />
         <path d={path} fill="none" stroke="#e0f2fe" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx={end[0]} cy={end[1]} r="9" fill="#38bdf8" opacity="0.35" />
+        <circle cx={end[0]} cy={end[1]} r="9" fill="#a78bfa" opacity="0.35" />
         <circle cx={end[0]} cy={end[1]} r="4.5" fill="#fff" />
       </svg>
       <div className="v2-days">{days.map((d) => <span key={d.at}>{new Date(d.at).toLocaleDateString("ar-DZ", { weekday: "long" })}</span>)}</div>
@@ -77,7 +78,8 @@ export default function HomeView({ data, store, go, Icon }) {
         ))}
       </div>
 
-      <section className="v2-card">
+      <section className="v2-card v2-link">
+        <div className="v2-link-body">
         <div className="v2-row">
           <span className="v2-tile"><Icon name="link" /></span>
           <div><h2>رابط متجرك</h2><p className="v2-sub">شارك رابط متجرك مع عملائك</p></div>
@@ -86,6 +88,9 @@ export default function HomeView({ data, store, go, Icon }) {
         <button className="v2-primary" onClick={async () => {
           try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch {}
         }}>{copied ? "تم النسخ ✅" : "نسخ الرابط"}</button>
+        <a className="v2-secondary" href={path} target="_blank">فتح متجرك</a>
+        </div>
+        <StoreArt name={store.name || "Home Easy Life"} />
       </section>
 
       <h2 className="v2-heading">آخر طلب</h2>
