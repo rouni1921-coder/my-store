@@ -2,8 +2,8 @@
 import { useRef, useState } from "react";
 import { db, doc, serverTimestamp, setDoc } from "../lib/data";
 import { cdn, uploadImage } from "../lib/image";
-import { BLOCKS, CHOICES, PRESETS, THEME_KEYS, TRUST, themeOf } from "../lib/theme";
-import { Background, Badge, Button, Price, Trust, cardStyle } from "./StoreLook";
+import { BLOCKS, CHOICES, FONTS, PRESETS, THEMES, THEME_KEYS, TRUST, radiusOf, shopClass, themeOf } from "../lib/theme";
+import { Background, Badge, Button, Price, Trust, cardStyle, fontClass } from "./StoreLook";
 
 const sample = { name: "منتج تجريبي", price: 7500, sale: 5250 };
 const swatches = ["#4540d2", "#2563eb", "#16a34a", "#f97316", "#e11d48", "#0f172a"];
@@ -110,13 +110,18 @@ export default function ThemeEditor({ uid, value, store, set, product, identity 
       ))}
     </div>
   );
+  const toggle = (key, label, hint, off = "0") => (
+    <button type="button" role="switch" aria-checked={t[key] === "1"} className="cz-switch" onClick={() => set({ [key]: t[key] === "1" ? off : "1" })}>
+      <span>{label}{hint && <small>{hint}</small>}</span><i />
+    </button>
+  );
   const trust = t.trust.split(",").filter((k) => TRUST[k]);
 
   return (
     <div className="cz space-y-3">
-      <div className="cz-preview">
+      <div className={`cz-preview ${shopClass(t)} ${fontClass(t)}`} style={{ "--sf-r": radiusOf(t) }}>
         <Background t={t} preview />
-        <div className="relative flex gap-3 rounded-3xl p-3" style={cardStyle(t)}>
+        <div className="sf-sample relative flex gap-3 p-3" style={cardStyle(t)}>
           <div className="relative w-2/5 shrink-0">
             {item.image ? <img src={cdn(item.image, 400)} alt="" className={`sf-img ${t.imageShape}`} /> : <div className={`sf-img sf-empty ${t.imageShape}`} />}
             <Badge t={t} product={item} />
@@ -138,6 +143,22 @@ export default function ThemeEditor({ uid, value, store, set, product, identity 
 
       {tab === "colors" && (
         <>
+          <Panel icon="✨" title="ثيمات جاهزة">
+            <div className="grid grid-cols-2 gap-2">
+              {THEMES.map(([name, colors]) => (
+                <button type="button" key={name} className="cz-theme" data-raw onClick={() => set(colors)} style={{ background: colors.bgColor, color: colors.textColor }}>
+                  <i style={{ background: colors.color }} />{name}
+                </button>
+              ))}
+            </div>
+          </Panel>
+          <Panel icon="🔤" title="خط المتجر">
+            <div className="flex flex-wrap gap-2">
+              {FONTS.map(([id, label]) => (
+                <button type="button" key={id} aria-pressed={t.font === id} className={`cz-chip flex-1 ${t.font === id ? "on" : ""} ${fontClass({ font: id })}`} onClick={() => set({ font: id })}>{label}</button>
+              ))}
+            </div>
+          </Panel>
           <Panel icon="🎨" title="اللون الرئيسي" hint="لون الأزرار والعناوين">
             <div className="cz-swatches">
               {swatches.map((c) => (
@@ -174,6 +195,18 @@ export default function ThemeEditor({ uid, value, store, set, product, identity 
 
       {tab === "shapes" && (
         <>
+          <Panel icon="🃏" title="شكل البطاقة">
+            <div className="flex gap-2">
+              {CHOICES.cardStyle[1].map(([v, label]) => (
+                <button type="button" key={v} aria-pressed={t.cardStyle === v} className={`cz-chip flex-1 ${t.cardStyle === v ? "on" : ""}`} onClick={() => set({ cardStyle: v })}>{label}</button>
+              ))}
+            </div>
+            <label className="cz-field">استدارة الزوايا
+              <input type="range" min="0" max="36" step="2" value={t.radius} onChange={(e) => set({ radius: e.target.value })} />
+            </label>
+            {toggle("pulse", "نبض زر الطلب")}
+            {toggle("savings", "إظهار مبلغ التوفير", "يحسب من السعر قبل وبعد التخفيض")}
+          </Panel>
           <Panel icon="🔘" title="شكل الأزرار">
             {visual("buttonShape", (v) => <i className={`cz-btnshape ${v}`} />)}
             {text("buttonText", "نص الزر", 30, { placeholder: "اطلب الآن" })}
@@ -192,6 +225,13 @@ export default function ThemeEditor({ uid, value, store, set, product, identity 
 
       {tab === "layout" && (
         <>
+          <Panel icon="↔️" title="التباعد">
+            <div className="flex gap-2">
+              {[["compact", "متقارب"], ["normal", "عادي"], ["wide", "واسع"]].map(([v, label]) => (
+                <button type="button" key={v} aria-pressed={t.spacing === v} className={`cz-chip flex-1 ${t.spacing === v ? "on" : ""}`} onClick={() => set({ spacing: v })}>{label}</button>
+              ))}
+            </div>
+          </Panel>
           <Panel icon="🚚" title="التوصيل والثقة">
             {text("deliveryText", "نص التوصيل", 80, { placeholder: "التوصيل خلال 24 إلى 72 ساعة" })}
             <div className="flex flex-wrap gap-2">
@@ -220,7 +260,14 @@ export default function ThemeEditor({ uid, value, store, set, product, identity 
         </>
       )}
 
-      {tab === "identity" && identity}
+      {tab === "identity" && identity && (
+        <>
+          {identity}
+          <Panel icon="🛍️" title="إشعارات الشراء" hint="من طلبياتك المؤكدة في آخر 7 أيام فقط، بلا أسماء">
+            {toggle("salesPopup", "إظهار الإشعار للزبائن", "إذا لا توجد طلبيات مؤكدة لا يظهر شيء")}
+          </Panel>
+        </>
+      )}
       <button type="button" className="cz-chip w-full" onClick={() => set(Object.fromEntries(THEME_KEYS.map((k) => [k, ""])))}>
         {store ? "الرجوع إلى تصميم المتجر" : "الرجوع إلى الشكل الأصلي"}
       </button>

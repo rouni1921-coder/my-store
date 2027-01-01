@@ -185,7 +185,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
           <p className="text-lg font-black">المجموع: {total} دج</p>
         </div>
         {error && <p className="text-red-600">{error}</p>}
-        <button className={`btn sf-btn ${theme.buttonShape}`} style={{ background: theme.color }} disabled={busy}>{busy ? "انتظر..." : theme.buttonText || "تأكيد الطلب (الدفع عند الاستلام)"}</button>
+        <button className={`btn sf-btn sf-cta ${theme.buttonShape}`} style={{ background: theme.color }} disabled={busy}>{busy ? "انتظر..." : theme.buttonText || "تأكيد الطلب (الدفع عند الاستلام)"}</button>
       </form>
     ),
   };
@@ -205,7 +205,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
         ? <Fragment key="form">{blocks.form}</Fragment>
         : g.some((k) => blocks[k]) && <div key={g[0]} className="card space-y-2" style={cardStyle(theme)}>{g.map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}</div>)}
       <div className="sf-sticky">
-        <button type="button" className={`btn sf-btn ${theme.buttonShape}`} style={{ background: theme.color }}
+        <button type="button" className={`btn sf-btn sf-cta ${theme.buttonShape}`} style={{ background: theme.color }}
           onClick={() => document.getElementById("sf-order").scrollIntoView({ behavior: "smooth" })}>{theme.buttonText || "اطلب الآن"} · {total} دج</button>
       </div>
     </div>
