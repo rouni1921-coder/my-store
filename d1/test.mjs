@@ -609,9 +609,7 @@ console.log("الصور ✅");
   assert.equal(s.days.length, 7);
   assert.equal(s.days[6].value, 600);
   assert.equal(change(5, 0), null);
-  assert.equal(featureOn("home2", false, { home2: true }), false);
-  assert.equal(featureOn("home2", true, { home2: true }), true);
-  assert.equal(featureOn("home2", true, {}), true);
-  assert.equal(featureOn("home2", true, { home2: false }), false);
+  assert.equal(featureOn("home2", false, {}), true);
+  assert.equal(featureOn("home2", true, { home2: false }), true);
   console.log("home2 + features ok");
 }

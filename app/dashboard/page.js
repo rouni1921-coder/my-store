@@ -157,7 +157,7 @@ export default function Dashboard() {
 
   return (
     <div className={`dash min-h-screen ${v2 ? "v2" : ""} ${v2 && dark ? "night" : ""}`}>
-      <Drawer open={open} setOpen={setOpen} liquid={v2}>
+      <Drawer open={open} setOpen={setOpen}>
         <div className="flex items-center gap-2">
           <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-xl" />
           <p className="text-xl font-black" dir="ltr">homez ezy life</p>
