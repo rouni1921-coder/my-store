@@ -13,9 +13,9 @@ export default function Updates({ preview, setPreview }) {
           {f.released ? <p className="font-bold">مطلقة للجميع ✅</p> : (
             <>
               <p className="font-bold">معلّقة ⏳</p>
-              <button className={`btn2 w-full ${preview[f.id] ? "selected" : ""}`} aria-pressed={!!preview[f.id]}
-                onClick={() => setPreview({ ...preview, [f.id]: !preview[f.id] })}>
-                {preview[f.id] ? "إيقاف التجربة" : "جرّبها في حسابي"}
+              <button className={`btn2 w-full ${preview[f.id] !== false ? "selected" : ""}`} aria-pressed={preview[f.id] !== false}
+                onClick={() => setPreview({ ...preview, [f.id]: preview[f.id] === false })}>
+                {preview[f.id] !== false ? "إيقاف التجربة" : "جرّبها في حسابي"}
               </button>
             </>
           )}

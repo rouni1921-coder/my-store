@@ -611,6 +611,7 @@ console.log("الصور ✅");
   assert.equal(change(5, 0), null);
   assert.equal(featureOn("home2", false, { home2: true }), false);
   assert.equal(featureOn("home2", true, { home2: true }), true);
-  assert.equal(featureOn("home2", true, {}), false);
+  assert.equal(featureOn("home2", true, {}), true);
+  assert.equal(featureOn("home2", true, { home2: false }), false);
   console.log("home2 + features ok");
 }
