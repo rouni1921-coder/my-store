@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import DrawerSettings from "./DrawerSettings";
 import { drawerDefaults, readDrawer, saveDrawer } from "../lib/drawer";
 
 const HOLD = 300;
@@ -8,6 +9,7 @@ const HOLD = 300;
 export default function Drawer({ open, setOpen, children }) {
   const [prefs, setPrefs] = useState(drawerDefaults);
   const [drag, setDrag] = useState(null);
+  const [options, setOptions] = useState(false);
   const press = useRef(null);
   const swipeStart = useRef(null);
 
@@ -21,6 +23,7 @@ export default function Drawer({ open, setOpen, children }) {
   const side = drag?.side || prefs.side;
   const y = drag?.y ?? prefs.y;
   const right = side === "right";
+  const line = prefs.handle === "line";
   // الحدود: لا يخرج من أعلى الشاشة ولا ينزل تحت الشريط السفلي
   const place = (e) => ({
     side: e.clientX > innerWidth / 2 ? "right" : "left",
@@ -80,14 +83,20 @@ export default function Drawer({ open, setOpen, children }) {
   return (
     <>
       {!open && (
-        <button className={`liquid ${side} ${drag ? "dragging" : ""}`} style={{ top: `clamp(40px, ${y}%, calc(100% - 110px))` }} aria-label="فتح القائمة" {...handle}>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d={right ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
-          </svg>
+        <button className={`liquid ${side} ${line ? "line" : ""} ${drag ? "dragging" : ""}`} style={{ top: `clamp(40px, ${y}%, calc(100% - 110px))` }} aria-label="فتح القائمة" {...handle}>
+          {!line && (
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d={right ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} />
+            </svg>
+          )}
         </button>
       )}
       {open && <div className="fixed inset-0 z-40 bg-black/45" onClick={() => setOpen(false)} />}
-      <aside className={`drawer ${side} ${open ? "open" : ""}`} inert={!open} {...close}>{children}</aside>
+      <aside className={`drawer ${side} ${open ? "open" : ""}`} inert={!open} {...close}>
+        <button className="btn2 mb-3 shrink-0" aria-expanded={options} onClick={() => setOptions(!options)}>مكان وشكل زر القائمة {options ? "▴" : "▾"}</button>
+        {options && <div className="mb-4 shrink-0"><DrawerSettings /></div>}
+        {children}
+      </aside>
     </>
   );
 }

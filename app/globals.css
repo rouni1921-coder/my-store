@@ -150,6 +150,13 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .liquid.right::before { right: 0; }
 .liquid.left::before { left: 0; }
 .liquid.dragging { width: 34px; height: 66px; }
+/* شكل الخط: طوله حوالي 1 سم على الهاتف */
+.liquid.line { width: 10px; height: 63px; background: rgb(31 82 58 / 0.85); border-width: 1.5px; }
+.liquid.line.right { border-radius: 8px 0 0 8px; }
+.liquid.line.left { border-radius: 0 8px 8px 0; }
+.liquid.line.dragging { width: 16px; height: 70px; }
+/* يمنع الصفحة من التمرير أثناء سحب الزر */
+.dash .liquid { touch-action: none; }
 @media (prefers-reduced-motion: reduce) { .liquid { transition: none; } }
 
 .v2-link { display: flex; align-items: center; gap: 0.5rem; }
