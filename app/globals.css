@@ -157,3 +157,62 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .v2-art { flex: none; width: 38% !important; height: auto !important; }
 .v2-primary { background: linear-gradient(135deg, #4c1d95, #1e3a8a); }
 .v2-secondary { display: block; margin-top: 0.5rem; padding: 0.6rem; border-radius: 9999px; border: 2px solid #3730a3; color: #3730a3; text-align: center; font-weight: 800; }
+
+/* ---------- ألوان الصورة المرجعية وخطها ---------- */
+.dash.v2 {
+  --color-brand-700: #4338ca; --color-brand-900: #0d0d3a; --color-violet-50: #f1f0fd; --color-violet-200: #e7e2fc;
+  --color-violet-300: #dad8fc; --color-violet-600: #4540d2; --color-violet-700: #2d22c4;
+  font-family: var(--font-plex), sans-serif; color: #0d0d3a;
+  background: linear-gradient(160deg, #f5f4fe, #f1f0fc 60%, #ecebfd);
+}
+.v2 .card, .v2-card { background: #f8f7fe; border: 1px solid #fff; box-shadow: 0 10px 26px rgb(69 64 210 / 0.1); }
+.v2 .btn2 { background: #e9e8fa; }
+.v2 .btn2.selected { background: #4031ca; }
+.v2 .btn, .v2-primary, .v2-search button { background: linear-gradient(90deg, #4849d8, #4031ca); color: #fff; }
+.v2-tile { background: #ecebfd; color: #2d22c4; box-shadow: 0 4px 12px rgb(69 64 210 / 0.14); }
+.v2-bell i { background: #4540d2; }
+.v2-hello p, .v2-sub { color: #62628f; }
+.v2-search, .v2-url { background: #e9e8fa; }
+.v2-profit { background: radial-gradient(circle at 0 0, #5537be, transparent 60%), linear-gradient(135deg, #32268b, #17174f 55%, #191e5f); box-shadow: 0 16px 32px rgb(25 30 95 / 0.3); }
+.v2-muted { color: #b9b8dc; }
+.v2-profit .v2-badge { background: #1c4452; color: #58ffd1; }
+.v2-badge { background: #d5f2f0; color: #045a38; }
+.v2-badge.down { background: #fee2e2; color: #b91c1c; }
+.v2-price { padding: 0.1rem 0.7rem; border-radius: 9999px; background: #e7e2fc; }
+.v2-whatsapp { background: linear-gradient(90deg, #26966e, #1f8d66); }
+.v2-secondary { border-color: #4540d2; color: #4031ca; }
+.v2-home .v2-stat { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto; align-items: center; column-gap: 0.35rem; padding: 0.7rem 0.45rem; text-align: start; }
+.v2-stat .v2-tile { grid-row: span 2; width: 2.1rem; height: 2.1rem; border-radius: 12px; }
+.v2-stat .v2-tile svg { width: 1.2rem; height: 1.2rem; }
+.v2-stat-label { font-size: 0.72rem; font-weight: 600; white-space: nowrap; }
+.v2-stat b { font-size: 1.2rem; line-height: 1.2; }
+.v2-stat .v2-badge { grid-column: 1 / -1; justify-self: center; }
+
+/* الشريط السفلي أصغر */
+.v2-tabs { inset-inline: 24px; max-width: 24rem; padding: 4px; border-radius: 24px; background: rgb(241 240 253 / 0.95); border-color: #fff; }
+.v2-tabs button { gap: 0; padding: 0.3rem 0; border-radius: 18px; color: #33335c; font-size: 0.65rem; }
+.v2-tabs button svg { width: 1.25rem; height: 1.25rem; }
+.v2-tabs button.on { background: #dad8fc; color: #2707c5; }
+
+.v2-actions { display: flex; align-items: center; gap: 0.75rem; padding-right: 0.75rem; border-right: 1px solid #d7d8fc; }
+.v2-theme { position: relative; width: 3.6rem; height: 2rem; border-radius: 9999px; background: #fff; box-shadow: 0 2px 10px rgb(69 64 210 / 0.18); }
+.v2-theme span { position: absolute; top: 3px; right: 3px; display: flex; width: 1.6rem; height: 1.6rem; align-items: center; justify-content: center; border-radius: 9999px; background: #17174f; color: #fff; transition: right 0.25s; }
+.v2-theme[aria-checked="true"] { background: #4540d2; }
+.v2-theme[aria-checked="true"] span { right: calc(100% - 1.6rem - 3px); }
+
+/* ---------- الوضع الليلي ---------- */
+.dash.v2.night { color: #eeedff; background: #0b0b22; color-scheme: dark; --color-brand-900: #eeedff; --color-brand-700: #a5a2ff; --color-violet-700: #b4b0ff; }
+.v2.night .card, .v2.night .v2-card { background: #17173a; border-color: #2a2a58; box-shadow: none; }
+.v2.night .btn2, .v2.night .v2-url, .v2.night .v2-search, .v2.night .input, .v2.night .bg-white { background: #222250; color: #eeedff; border-color: #34346a; }
+.v2.night .btn2.selected { background: #4540d2; }
+.v2.night .v2-tile, .v2.night .v2-price { background: #25255a; color: #c7c4ff; }
+.v2.night .v2-sub, .v2.night .v2-hello p, .v2.night .text-slate-500, .v2.night .text-slate-600 { color: #a9a8d0; }
+.v2.night .v2-secondary { border-color: #8a86ff; color: #c7c4ff; }
+.v2.night .v2-tabs { background: rgb(23 23 58 / 0.96); border-color: #2a2a58; }
+.v2.night .v2-tabs button { color: #a9a8d0; }
+.v2.night .v2-tabs button.on { background: #2f2f74; color: #fff; }
+.v2.night .v2-actions { border-color: #2a2a58; }
+.v2.night .drawer { background: rgb(23 23 58 / 0.9); border-color: #34346a; color: #eeedff; }
+.v2.night .lang { background: #222250; color: #eeedff; }
+.v2.night .lang.on, .v2.night .drawer .item.active { background: #4540d2; color: #fff; }
+.v2.night .bg-red-100, .v2.night .bg-amber-100 { background: #3a1d2c; color: #fecaca; }

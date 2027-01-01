@@ -28,6 +28,7 @@ import Trash from "../../components/Trash";
 import { clearCache, packOrder, readCache, writeCache } from "../../lib/cache";
 import Skeleton from "../../components/Skeleton";
 import HomeV2 from "../../components/HomeV2";
+import ThemeToggle from "../../components/ThemeToggle";
 import Updates from "../../components/Updates";
 import { featureOn, readPreview, savePreview } from "../../lib/features";
 import VerifyEmail from "../../components/VerifyEmail";
@@ -67,7 +68,15 @@ export default function Dashboard() {
   const [suspects, setSuspects] = useState(0);
   const [logo, setLogo] = useState("");
   const [preview, setPreview] = useState({});
-  useEffect(() => { setPreview(readPreview()); }, []);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    setPreview(readPreview());
+    try { setDark(localStorage.getItem("dark") === "1"); } catch {}
+  }, []);
+  const toggleDark = () => {
+    try { localStorage.setItem("dark", dark ? "0" : "1"); } catch {}
+    setDark(!dark);
+  };
 
   const uid = user?.uid;
   useEffect(() => {
@@ -147,7 +156,7 @@ export default function Dashboard() {
   );
 
   return (
-    <div className={`dash min-h-screen ${v2 ? "v2" : ""}`}>
+    <div className={`dash min-h-screen ${v2 ? "v2" : ""} ${v2 && dark ? "night" : ""}`}>
       <Drawer open={open} setOpen={setOpen} liquid={v2}>
         <div className="flex items-center gap-2">
           <img src="/icon-192.png" alt="" className="h-11 w-11 rounded-xl" />
@@ -178,9 +187,12 @@ export default function Dashboard() {
       {v2 ? (
         <header className="v2-header">
           <p className="v2-brand" dir="ltr"><span className="v2-tile"><Icon name="house" /></span>Home Easy Life</p>
-          <button className="v2-tile v2-bell" aria-label="طلبية جديدة" onClick={() => { setSearch(""); go("orders"); }}>
+          <div className="v2-actions" dir="ltr">
+            <button className="v2-tile v2-bell" aria-label="طلبية جديدة" onClick={() => { setSearch(""); go("orders"); }}>
             <Icon name="bell" />{count > 0 && <i>{count}</i>}
           </button>
+            <ThemeToggle dark={dark} onToggle={toggleDark} />
+          </div>
           {tab === "home" && (
             <div className="v2-hello">
               <button className="v2-tile" aria-label="الحساب" onClick={() => setMenu(!menu)}><Icon name="user" /></button>

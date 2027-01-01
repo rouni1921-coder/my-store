@@ -10,16 +10,16 @@ export default function StoreArt({ name }) {
       <path d="M100 66L140 50V115L100 132Z" fill="#c4b5fd" />
       <path d="M24 56L64 44L140 50L100 66Z" fill="#ddd6fe" />
       <path d="M33 84L52 87V111L33 108Z" fill="#fbcfe8" stroke="#fff" strokeWidth="3" />
-      <path d="M63 88L85 91V129L63 125Z" fill="#5b21b6" stroke="#fff" strokeWidth="2" />
+      <path d="M63 88L85 91V129L63 125Z" fill="#4338ca" stroke="#fff" strokeWidth="2" />
       <circle cx="80" cy="110" r="2" fill="#fde68a" />
       <path d="M110 80L130 72V97L110 106Z" fill="#fde7f3" stroke="#fff" strokeWidth="3" />
       {stripes.map((i) => {
-        const x = 20 + i * 14, y = 64 + i * 1.9, fill = i % 2 ? "#fff" : "#6d28d9";
+        const x = 20 + i * 14, y = 64 + i * 1.9, fill = i % 2 ? "#fff" : "#5548d9";
         return <path key={i} d={`M${x + 5} ${y - 9}l14 1.9 -5 15 -14 -1.9Z M${x} ${y + 6}q6 10 14 1.9Z`} fill={fill} />;
       })}
-      <path d="M100 75L140 58L146 68L105 87Z" fill="#7c3aed" />
-      <path d="M36 24L112 34V56L36 46Z" fill="#4c1d95" />
-      <path d="M112 34L120 30V52L112 56ZM36 24L44 20L120 30L112 34Z" fill="#7c3aed" />
+      <path d="M100 75L140 58L146 68L105 87Z" fill="#6a5ce8" />
+      <path d="M36 24L112 34V56L36 46Z" fill="#3429b0" />
+      <path d="M112 34L120 30V52L112 56ZM36 24L44 20L120 30L112 34Z" fill="#6a5ce8" />
       <text x="74" y="44" textAnchor="middle" transform="rotate(7.5 74 40)" fontSize="8" fontWeight="bold" fill="#fff" direction="ltr" textLength={Math.min(66, name.length * 4.6)} lengthAdjust="spacingAndGlyphs">{name.slice(0, 16)}</text>
       {[[22, 110], [134, 108]].map(([x, y]) => (
         <g key={x}>

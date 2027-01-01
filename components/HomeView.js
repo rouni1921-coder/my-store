@@ -26,14 +26,14 @@ function Chart({ days }) {
       <svg viewBox="0 0 300 104" role="img" aria-label="منحنى الربح لآخر 7 أيام">
         <defs>
           <linearGradient id="v2fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#a78bfa" stopOpacity="0.45" />
-            <stop offset="1" stopColor="#a78bfa" stopOpacity="0" />
+            <stop offset="0" stopColor="#6d4ae0" stopOpacity="0.45" />
+            <stop offset="1" stopColor="#6d4ae0" stopOpacity="0" />
           </linearGradient>
         </defs>
         {points.map(([x, y]) => <path key={x} d={`M${x} ${y}V102`} stroke="#fff" strokeOpacity="0.18" strokeDasharray="3 3" />)}
         <path d={`${path} V102 H${points[0][0]} Z`} fill="url(#v2fill)" />
         <path d={path} fill="none" stroke="#e0f2fe" strokeWidth="2.5" strokeLinecap="round" />
-        <circle cx={end[0]} cy={end[1]} r="9" fill="#a78bfa" opacity="0.35" />
+        <circle cx={end[0]} cy={end[1]} r="9" fill="#6d4ae0" opacity="0.35" />
         <circle cx={end[0]} cy={end[1]} r="4.5" fill="#fff" />
       </svg>
       <div className="v2-days">{days.map((d) => <span key={d.at}>{new Date(d.at).toLocaleDateString("ar-DZ", { weekday: "long" })}</span>)}</div>
@@ -71,7 +71,7 @@ export default function HomeView({ data, store, go, Icon }) {
         {stats.map(([icon, label, value, delta]) => (
           <button key={label} className="v2-card v2-stat" onClick={() => go(icon === "products" ? "products" : "orders")}>
             <span className="v2-tile"><Icon name={icon} /></span>
-            <span>{label}</span>
+            <span className="v2-stat-label">{label}</span>
             <b>{money(value)}</b>
             <Badge value={delta} />
           </button>
