@@ -58,8 +58,9 @@ export default {
       await syncDue(env);
       return flush(env.DB); // أحداث تنتظر التأكيد أو إعادة المحاولة
     }
+    // كل 5 دقائق بموعد منفصل: التقارير اليومية
+    if (event.cron === "2-59/5 * * * *") return dailyReports(env);
     // كل ساعة: المحذوفات المنتهية ثم صورها
-    await dailyReports(env);
     await cleanup(env.DB);
     await removeImages(env);
   },

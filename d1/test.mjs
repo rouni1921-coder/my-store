@@ -345,8 +345,16 @@ console.log("الصور ✅");
   calls = [];
   await dailyReports(nenv, Date.UTC(2027, 0, 2, 8, 17)); // 09:17 بالجزائر
   assert.equal(calls.length, 1);
+  await dailyReports(nenv, Date.UTC(2027, 0, 2, 8, 22));
   await dailyReports(nenv, Date.UTC(2027, 0, 2, 10, 17));
   assert.equal(calls.length, 1);
+  // أكثر من دفعة في نفس الساعة: يأخذ الباقي في التشغيل التالي
+  const put = raw.prepare("INSERT INTO docs VALUES (?, ?, ?)");
+  for (let i = 0; i < 20; i++) put.run(`stores/r${i}/private/telegram`, `stores/r${i}/private`, JSON.stringify({ token, chat: "7", report: "9" }));
+  calls = [];
+  for (const m of [2, 7, 12, 17]) await dailyReports(nenv, Date.UTC(2027, 0, 3, 8, m));
+  assert.equal(calls.length, 21);
+  raw.prepare("DELETE FROM docs WHERE path LIKE 'stores/r%/private/%'").run();
   await ok(commit(db, A, [{ type: "merge", path: "stores/a/private/telegram", data: { on: false } }]));
   calls = [];
   await notify(nenv, [{ type: "limit", uid: "a", phone: "0661728394", count: 10 }]);
@@ -668,5 +676,9 @@ console.log("الصور ✅");
   assert.deepEqual(await get(db, A, path), keys);
   await ok(commit(db, A, [{ type: "merge", path, data: { _auto: { on: false } } }]));
   assert.equal((await readDoc(db, path)).Yalidine.token, "my-token");
+  const { translate } = await import("../lib/i18n.js");
+  const page = readFileSync(new URL("../components/Integrations.js", import.meta.url), "utf8");
+  for (const [, a, b] of page.slice(page.indexOf("async function call(")).matchAll(/"([^"\n]*[\u0600-\u06ff][^"\n]*)"|>([^<>{}"]*[\u0600-\u06ff][^<>{}]*)</g))
+    for (const lang of ["en", "fr"]) assert.notEqual(translate((a ?? b).trim(), lang), (a ?? b).trim(), a ?? b);
   console.log("audit fixes ok");
 }
