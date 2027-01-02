@@ -31,7 +31,7 @@ export default function StoreApp() {
   if (!data) return <Note>المتجر غير متاح</Note>;
   const { store } = data;
   if (id && !data.product) return <Note>المنتج غير متوفر. <a className="underline" href={"/s/" + store.slug}>عرض المتجر</a></Note>;
-  const theme = themeOf(store.design, id ? data.page : null);
+  const theme = themeOf(store.design);
   return (
     <main className={`sf mx-auto max-w-4xl p-4 pb-28 ${shopClass(theme)} ${fontClass(theme)}`} style={{ color: theme.textColor, "--sf-r": radiusOf(theme) }}>
       <Background t={theme} />
