@@ -682,3 +682,18 @@ console.log("الصور ✅");
     for (const lang of ["en", "fr"]) assert.notEqual(translate((a ?? b).trim(), lang), (a ?? b).trim(), a ?? b);
   console.log("audit fixes ok");
 }
+
+// صور الإشهار في صفحة الهبوط
+{
+  const { themeOf } = await import("../lib/theme.js");
+  const img = (n) => `https://res.cloudinary.com/fg2l6id0/image/upload/v1/${n}.webp#1080x1350`;
+  const queued = () => raw.prepare("SELECT count(*) AS n FROM docs WHERE col = 'garbage' AND data LIKE '%gallery0%'").get().n;
+  const many = Array.from({ length: 60 }, (_, i) => img("gallery0" + (100 + i))).join("\n");
+  await ok(commit(db, A, [set("stores/a/pages/g1", { headline: "", gallery: many })]));
+  await no(commit(db, A, [set("stores/a/pages/g1", { gallery: "https://evil.example/x.webp" })]));
+  await ok(commit(db, A, [merge("stores/a/pages/g1", { gallery: img("gallery0100") })]));
+  assert.equal(queued(), 59);
+  const order = themeOf({ order: "image,name,form,note" }).order.split(",");
+  assert.ok(order.indexOf("gallery") === order.indexOf("form") - 1);
+  console.log("gallery ok");
+}

@@ -434,3 +434,7 @@ header .bubble[aria-haspopup], header .relative .bubble { background: #fbe0d9; c
 .int-switch i::after { content: ""; position: absolute; top: 3px; right: 3px; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #9a9ab5; transition: right 0.2s; }
 .int-switch[aria-checked="true"] i { background: #4540d2; border-color: #4540d2; }
 .int-switch[aria-checked="true"] i::after { right: calc(100% - 1.35rem - 3px); background: #fff; }
+
+/* صور الإشهار: كل العرض وبلا فراغ، مثل التمرير في انستغرام */
+.sf-gallery { margin-inline: -1rem; }
+.sf-gallery img { display: block; width: 100%; height: auto; min-height: 4rem; background: rgb(127 127 150 / 0.12); }

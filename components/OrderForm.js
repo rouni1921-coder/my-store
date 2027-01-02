@@ -9,6 +9,7 @@ import { Picture, Price, cardStyle } from "./StoreLook";
 import VideoPlayer from "./VideoPlayer";
 import { validPhone } from "../lib/phone.mjs";
 import { discountOf, offerFor, subtotalOf } from "../lib/pricing.mjs";
+import { parseGallery } from "../lib/gallery.mjs";
 
 export default function OrderForm({ data, product, extra, page, theme, back }) {
   const sending = useRef(false);
@@ -128,6 +129,13 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
 
   const blocks = {
     image: (product.image || product.video) && (<><Picture t={theme} product={product} width={900} /><VideoPlayer link={product.video} /></>),
+    gallery: page?.gallery && (
+      <div className="sf-gallery">
+        {parseGallery(page.gallery).map((g, i) => (
+          <img key={g.line} src={cdn(g.url, 828)} width={g.w} height={g.h} alt="" decoding="async" loading={i ? "lazy" : "eager"} />
+        ))}
+      </div>
+    ),
     name: (<p data-raw className="text-lg font-bold">{product.name}</p>),
     headline: page?.headline && (<p className="text-2xl font-black" style={{ color: theme.color }}>{page.headline}</p>),
     price: (<div className="text-xl"><Price t={theme} product={product} /></div>),
@@ -194,7 +202,8 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
   const groups = [];
   for (const k of theme.order.split(",")) {
     const last = groups.at(-1);
-    if (k === "form" || !last || last[0] === "form") groups.push([k]);
+    const alone = (x) => x === "form" || x === "gallery";
+    if (alone(k) || !last || alone(last[0])) groups.push([k]);
     else last.push(k);
   }
 
@@ -203,6 +212,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
       <button className="btn2" onClick={back}>رجوع</button>
       {groups.map((g) => g[0] === "form"
         ? <Fragment key="form">{blocks.form}</Fragment>
+        : g[0] === "gallery" ? <Fragment key="gallery">{blocks.gallery}</Fragment>
         : g.some((k) => blocks[k]) && <div key={g[0]} className="card space-y-2" style={cardStyle(theme)}>{g.map((k) => <Fragment key={k}>{blocks[k]}</Fragment>)}</div>)}
       <div className="sf-sticky">
         <button type="button" className={`btn sf-btn sf-cta ${theme.buttonShape}`} style={{ background: theme.color }}
