@@ -1,6 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
-import { db, collection, getDocs, doc, setDoc, serverTimestamp } from "../lib/data";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { db, collection, getDocs, doc, setDoc, mergeDoc, serverTimestamp } from "../lib/data";
 import { useSynced } from "../lib/useSynced";
 import { moveToTrash } from "../lib/trash";
 import { uploadImage, cdn } from "../lib/image";
@@ -26,13 +27,33 @@ export default function LandingPages({ uid, store }) {
           {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </div>
-      {id && <PageForm key={id} onDeleted={() => setId("")} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
+      {id && <PageForm key={id} onDeleted={() => setId("")} product={products.find((p) => p.id === id)} uid={uid} id={id} link={`/s/${store.slug}/p/${id}`} />}
     </div>
   );
 }
 
-function PageForm({ uid, id, link, onDeleted }) {
-  const { data, setData, save, message, setMessage } = useSynced(`stores/${uid}/pages/${id}`, { headline: "", points: "", note: "", gallery: "" });
+function PageForm({ uid, id, link, onDeleted, product }) {
+  const path = `stores/${uid}/pages/${id}`;
+  const { data, setData, save, saved, dirty, message, setMessage } = useSynced(path, { headline: "", points: "", note: "", gallery: "", hideColor: "", hideSize: "", hideCoupon: "" });
+  const [preview, setPreview] = useState(false);
+  const list = useRef("");
+  list.current = data?.gallery || "";
+  const queue = useRef(Promise.resolve());
+
+  // الصور تُحفظ وحدها بعد كل رفع أو حذف أو ترتيب
+  function setGallery(next) {
+    const value = next(list.current);
+    list.current = value;
+    setData((d) => ({ ...d, gallery: value }));
+    setMessage("جارٍ حفظ الصور...");
+    queue.current = queue.current.then(() => mergeDoc(doc(db, path), { gallery: value })).then(
+      () => { if (list.current === value) { saved({ gallery: value }); setMessage("تم حفظ الصور ✅"); } },
+      (e) => setMessage("تعذر الحفظ: " + e.code));
+  }
+  async function showPreview() {
+    await queue.current;
+    if (!dirty || (await save())) setPreview(true);
+  }
   const change = (e) => { setData((d) => ({ ...d, [e.target.name]: e.target.value })); setMessage(""); };
   const [copied, setCopied] = useState(false);
   async function remove() {
@@ -49,16 +70,30 @@ function PageForm({ uid, id, link, onDeleted }) {
     <form onSubmit={save} className="card space-y-3">
       <input className="input" name="headline" maxLength={120} placeholder="عنوان جذاب" value={data.headline} onChange={change} />
       <textarea className="input" name="points" rows={5} maxLength={1000} placeholder="ميزة في كل سطر" value={data.points} onChange={change} />
-      <Gallery uid={uid} value={data.gallery || ""} change={(next) => { setData((d) => ({ ...d, gallery: next(d.gallery || "") })); setMessage(""); }} />
+      <Gallery uid={uid} value={data.gallery || ""} change={setGallery} />
       <textarea className="input" name="note" rows={3} maxLength={500} placeholder="نص إضافي (ضمان، طريقة الاستعمال...)" value={data.note} onChange={change} />
       <p className="text-xs text-slate-500">شكل الصفحة يتبع "تصميم المتجر".</p>
+      <div className="space-y-1">
+        <p className="font-bold">خانات استمارة الطلب</p>
+        {[["hideColor", "إظهار اللون", product?.colors?.length], ["hideSize", "إظهار المقاس", product?.sizes?.length], ["hideCoupon", "إظهار القسيمة", true]].map(([key, label, on]) => on ? (
+          <label key={key} className="flex items-center gap-3">
+            <input type="checkbox" className="h-5 w-5" checked={data[key] !== "1"} onChange={(e) => { setData((d) => ({ ...d, [key]: e.target.checked ? "" : "1" })); setMessage(""); }} />
+            <span>{label}</span>
+          </label>
+        ) : null)}
+      </div>
       {message && <p className="text-center">{message}</p>}
-      <button className="btn">حفظ</button>
+      <button className="btn" disabled={!dirty}>{dirty ? "حفظ التغييرات" : "محفوظ ✅"}</button>
       <div className="flex gap-2">
-        <a className="btn2 flex-1" href={link} target="_blank">معاينة</a>
+        <button type="button" className="btn2 flex-1" onClick={showPreview}>معاينة</button>
         <button type="button" className="btn2 flex-1" onClick={async () => { await navigator.clipboard.writeText(location.origin + link); setCopied(true); }}>{copied ? "تم ✅" : "نسخ الرابط"}</button>
       </div>
       <button type="button" className="btn2 w-full text-red-600" onClick={remove}>حذف الصفحة</button>
+      {preview && createPortal(
+        <div className="fixed inset-0 flex flex-col bg-white" style={{ zIndex: 1000 }}>
+          <button type="button" className="btn2 m-2" onClick={() => setPreview(false)}>✕ إغلاق المعاينة</button>
+          <iframe title="preview" src={link + "?preview=1"} className="w-full flex-1 border-0" />
+        </div>, document.body)}
     </form>
   );
 }
@@ -66,12 +101,26 @@ function PageForm({ uid, id, link, onDeleted }) {
 function Gallery({ uid, value, change }) {
   const [state, setState] = useState("");
   const images = parseGallery(value);
+  const [drag, setDrag] = useState(null);
+
+  function move(e) {
+    if (!drag) return;
+    const row = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-i]");
+    if (row) setDrag({ ...drag, to: Number(row.dataset.i) });
+    if (e.clientY < 90) window.scrollBy(0, -20);
+    else if (e.clientY > window.innerHeight - 90) window.scrollBy(0, 20);
+  }
+  function drop() {
+    if (drag && drag.from !== drag.to) edit(drag.from, drag.to);
+    setDrag(null);
+  }
 
   // ترفع واحدة بعد واحدة، وكل صورة تظهر فور وصولها
   async function pick(e) {
     const files = [...e.target.files];
     e.target.value = "";
     let failed = 0;
+    let reason = "";
     for (const [i, file] of files.entries()) {
       setState(`جارٍ الرفع: ${i + 1}/${files.length}`);
       try {
@@ -80,11 +129,12 @@ function Gallery({ uid, value, change }) {
         // نسجل الرفع: إذا لم تُحفظ الصورة تُمسح بعد يومين
         setDoc(doc(db, "stores", uid, "uploads", url.split("/").pop().split(".")[0]), { url, at: serverTimestamp() }).catch(() => {});
         change((old) => (old ? old + "\n" + line : line));
-      } catch {
+      } catch (err) {
+        reason = err.message;
         failed++;
       }
     }
-    setState(failed ? `تعذر رفع: ${failed}` : "");
+    setState(failed ? `تعذر رفع: ${failed} (${reason})` : "");
   }
   const edit = (i, to) => change((old) => {
     const list = old.split("\n").filter(Boolean);
@@ -103,7 +153,10 @@ function Gallery({ uid, value, change }) {
       </label>
       {state && <p className="text-center text-sm text-amber-700">{state}</p>}
       {images.map((g, i) => (
-        <div key={g.line} className="flex items-center gap-2">
+        <div key={g.line} data-i={i} className={`flex items-center gap-2 rounded-xl ${drag?.to === i ? "ring-2 ring-violet-500" : ""} ${drag?.from === i ? "opacity-50" : ""}`}>
+          <button type="button" className="btn2 cursor-grab" style={{ touchAction: "none" }} aria-label="اسحب للترتيب" disabled={busy}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); setDrag({ from: i, to: i }); }}
+            onPointerMove={move} onPointerUp={drop} onPointerCancel={() => setDrag(null)}>☰</button>
           <span className="w-6 text-center text-sm font-bold" data-raw>{i + 1}</span>
           <img src={cdn(g.url, 200)} alt="" loading="lazy" className="h-16 w-16 rounded-lg object-cover" />
           <span className="flex-1" />
@@ -112,7 +165,7 @@ function Gallery({ uid, value, change }) {
           <button type="button" className="btn2 text-red-600" aria-label="حذف" disabled={busy} onClick={() => edit(i, null)}>✕</button>
         </div>
       ))}
-      {images.length > 0 && <p className="text-xs text-slate-500">اضغط "حفظ" حتى تظهر للزبون.</p>}
+      {images.length > 1 && <p className="text-xs text-slate-500">اسحب من ☰ لترتيب الصور. تُحفظ وحدها.</p>}
     </div>
   );
 }

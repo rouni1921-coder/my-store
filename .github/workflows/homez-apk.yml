@@ -1,4 +1,5 @@
 name: Build homez APK
+# اختيار عدة صور من التطبيق
 on:
   push:
     branches: [main]

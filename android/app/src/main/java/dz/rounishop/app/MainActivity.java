@@ -113,7 +113,10 @@ public class MainActivity extends Activity {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
                 fileCallback = callback;
                 try {
-                    startActivityForResult(params.createIntent(), 1);
+                    Intent pick = params.createIntent();
+                    // اختيار عدة صور دفعة واحدة
+                    if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(pick, 1);
                 } catch (Exception e) {
                     fileCallback = null;
                     return false;
@@ -262,7 +265,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         if (request != 1 || fileCallback == null) return;
-        fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
+        Uri[] files = WebChromeClient.FileChooserParams.parseResult(result, data);
+        // عند اختيار عدة ملفات تأتي في ClipData
+        if (result == RESULT_OK && data != null && data.getClipData() != null) {
+            files = new Uri[data.getClipData().getItemCount()];
+            for (int i = 0; i < files.length; i++) files[i] = data.getClipData().getItemAt(i).getUri();
+        }
+        fileCallback.onReceiveValue(files);
         fileCallback = null;
     }
 

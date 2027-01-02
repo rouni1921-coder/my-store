@@ -16,6 +16,10 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
   const saved = useRef("");
   const [addExtra, setAddExtra] = useState(false);
   const digital = product.type === "digital";
+  const landing = !!page?.gallery;
+  const colors = page?.hideColor === "1" ? [] : product.colors || [];
+  const sizes = page?.hideSize === "1" ? [] : product.sizes || [];
+  const isPreview = () => new URLSearchParams(location.search).has("preview");
   const [form, setForm] = useState({ name: "", phone: "", wilaya: "", commune: "", type: "home", qty: 1, color: "", size: "", website: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,6 +45,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
   const total = subtotal - discount + bumpPrice + (fee ?? 0);
 
   useEffect(() => {
+    if (isPreview()) return;
     startPixel(data.pixels.facebook);
     startTikTok(data.pixels.tiktok);
     startSnap(data.pixels.snap);
@@ -69,7 +74,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
   // حفظ السلة المتروكة
   function saveCart() {
     const phone = form.phone.trim();
-    if (!validPhone(phone) || sending.current) return;
+    if (!validPhone(phone) || sending.current || isPreview()) return;
     const key = phone + form.name.trim();
     if (saved.current === key) return;
     saved.current = key;
@@ -80,6 +85,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
 
   async function submit(e) {
     e.preventDefault();
+    if (isPreview()) return setError("هذه معاينة، لا يُرسل الطلب");
     if (form.website) return setDone(true); // فخ للبرامج الآلية
     if (fee === undefined) return setError("التوصيل غير متاح لهذا الاختيار");
     if (!validPhone(form.phone.trim())) return setError("رقم الهاتف غير صحيح، اكتب رقمك الحقيقي (10 أرقام تبدأ بـ 05 أو 06 أو 07)");
@@ -96,8 +102,8 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
         productId: product.id, productName: product.name, qty, unitPrice, fee, total,
         coupon: coupon?.id || "", discount,
         ...(free && { freeFee: rate }),
-        ...(product.colors?.length && { color: form.color }),
-        ...(product.sizes?.length && { size: form.size }),
+        ...(colors.length && { color: form.color }),
+        ...(sizes.length && { size: form.size }),
         ...(bumpPrice > 0 && { bumpName: extra.name, bumpPrice }),
         type: digital ? "digital" : form.type,
         wilaya: digital ? 0 : Number(form.wilaya),
@@ -128,7 +134,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
     );
 
   const blocks = {
-    image: (product.image || product.video) && (<><Picture t={theme} product={product} width={900} /><VideoPlayer link={product.video} /></>),
+    image: ((product.image && !landing) || product.video) && (<>{!landing && <Picture t={theme} product={product} width={900} />}<VideoPlayer link={product.video} /></>),
     gallery: page?.gallery && (
       <div className="sf-gallery">
         {parseGallery(page.gallery).map((g, i) => (
@@ -164,19 +170,19 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
             </select>
           </>
         )}
-        {[["colors", "color", "اختر اللون"], ["sizes", "size", "اختر المقاس"]].map(([list, field, label]) => product[list]?.length > 0 && (
+        {[[colors, "color", "اختر اللون"], [sizes, "size", "اختر المقاس"]].map(([list, field, label]) => list.length > 0 && (
           <select key={field} className="input" name={field} required value={form[field]} onChange={change}>
             <option value="">{label}</option>
-            {product[list].map((v) => <option key={v} value={v}>{v}</option>)}
+            {list.map((v) => <option key={v} value={v}>{v}</option>)}
           </select>
         ))}
         <select className="input" name="qty" value={form.qty} onChange={change}>
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => <option key={n} value={n}>الكمية: {n}{offerFor(product.offers, n) ? ` · عرض ${offerFor(product.offers, n).price} دج${offerFor(product.offers, n).free && !digital ? " + توصيل مجاني" : ""}` : ""}</option>)}
         </select>
-        <div className="flex gap-2">
+        {page?.hideCoupon !== "1" && <div className="flex gap-2">
           <input className="input" dir="ltr" maxLength={20} placeholder="رمز القسيمة" value={code} onChange={(e) => { setCode(e.target.value); setCoupon(null); setCouponMessage(""); }} />
           <button type="button" className="btn2 shrink-0" onClick={applyCoupon}>تطبيق</button>
-        </div>
+        </div>}
         {couponMessage && <p className="text-sm">{couponMessage}</p>}
         {extra && (
           <label className="flex items-center gap-3 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 p-3">
@@ -200,7 +206,9 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
 
   // العناصر المتتالية تجتمع في بطاقة واحدة، والاستمارة في بطاقتها
   const groups = [];
-  for (const k of theme.order.split(",")) {
+  // صفحة الهبوط: الصور ثم الاستمارة تحت آخر صورة مباشرة
+  const order = landing ? ["gallery", "form", ...theme.order.split(",").filter((k) => k !== "gallery" && k !== "form")] : theme.order.split(",");
+  for (const k of order) {
     const last = groups.at(-1);
     const alone = (x) => x === "form" || x === "gallery";
     if (alone(k) || !last || alone(last[0])) groups.push([k]);
@@ -209,7 +217,7 @@ export default function OrderForm({ data, product, extra, page, theme, back }) {
 
   return (
     <div className="mx-auto max-w-md space-y-3">
-      <button className="btn2" onClick={back}>رجوع</button>
+      {!landing && <button className="btn2" onClick={back}>رجوع</button>}
       {groups.map((g) => g[0] === "form"
         ? <Fragment key="form">{blocks.form}</Fragment>
         : g[0] === "gallery" ? <Fragment key="gallery">{blocks.gallery}</Fragment>

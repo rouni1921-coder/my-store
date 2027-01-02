@@ -32,12 +32,18 @@ export default function StoreApp() {
   const { store } = data;
   if (id && !data.product) return <Note>المنتج غير متوفر. <a className="underline" href={"/s/" + store.slug}>عرض المتجر</a></Note>;
   const theme = themeOf(store.design);
+  // صفحة الهبوط بلا رأس المتجر حتى لا يتشتت الزبون
+  const landing = !!(id && data.page?.gallery);
   return (
-    <main className={`sf mx-auto max-w-4xl p-4 pb-28 ${shopClass(theme)} ${fontClass(theme)}`} style={{ color: theme.textColor, "--sf-r": radiusOf(theme) }}>
+    <main className={`sf mx-auto max-w-4xl p-4 pb-28 ${landing ? "pt-0" : ""} ${shopClass(theme)} ${fontClass(theme)}`} style={{ color: theme.textColor, "--sf-r": radiusOf(theme) }}>
       <Background t={theme} />
-      <StoreHeader store={store} theme={theme} />
-      <Countdown t={theme} />
-      <Trust t={theme} />
+      {!landing && (
+        <>
+          <StoreHeader store={store} theme={theme} />
+          <Countdown t={theme} />
+          <Trust t={theme} />
+        </>
+      )}
       {id
         ? <ProductView store={store} product={data.product} page={data.page} extra={data.extra} />
         : <StoreProducts store={store} first={data.products} />}

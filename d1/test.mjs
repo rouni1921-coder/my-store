@@ -400,6 +400,13 @@ console.log("الصور ✅");
   await no(buy({ color: "أخضر" }));
   await no(buy({ color: undefined }));
   await no(buy({ size: "XXL" }));
+  // خانة مخفية في صفحة الهبوط
+  await no(buy({ color: undefined }));
+  await ok(commit(db, B, [set("stores/b/pages/v", { hideColor: "1" })]));
+  await ok(buy({ color: undefined }));
+  await no(buy({ color: "x" }));
+  await no(buy({ size: undefined }));
+  await ok(commit(db, B, [del("stores/b/pages/v")]));
   await ok(buy({}));
   await no(buy({ qty: 3, total: 3400 })); // العرض إلزامي: لا يقبل السعر العادي
   await ok(buy({ qty: 3, total: 2900 }));
