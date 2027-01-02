@@ -316,29 +316,41 @@ console.log("الصور ✅");
 
 // تيليغرام وجوجل شيت وشركة التوصيل بردود وهمية (ليست تجربة على الخدمات الحقيقية)
 {
-  const { notify, handleTelegram } = await import("../lib/notify.mjs");
+  const { notify, handleTelegram, dailyReports } = await import("../lib/notify.mjs");
   const { handleShip } = await import("../lib/ship.mjs");
   let calls = [], verified = true;
   globalThis.fetch = async (url, o = {}) => {
     const body = o.body ? JSON.parse(o.body) : null;
     calls.push({ url: String(url), body });
     if (String(url).includes("accounts:lookup")) return Response.json({ users: [{ localId: "a", emailVerified: verified }] });
-    if (String(url).endsWith("/getMe")) return Response.json({ result: { username: "bot" } });
-    if (String(url).endsWith("/getUpdates")) return Response.json({ result: [] });
+    if (String(url).endsWith("/getUpdates")) return Response.json({ ok: true, result: [{ message: { chat: { id: 7 } } }] });
+    if (String(url).startsWith("https://script.google.com")) return new Response("ok");
     if (String(url).includes("/add_colis")) return Response.json({ Colis: [{ MessageRetour: "Good", Tracking: "TRK1" }] });
     return Response.json({ ok: true });
   };
   const sheet = "https://script.google.com/macros/s/" + "A".repeat(60) + "/exec";
   await ok(commit(db, A, [set("stores/a/private/sheets", { url: sheet, key: "secret1" })]));
-  raw.prepare("INSERT OR REPLACE INTO docs VALUES (?, ?, ?)").run("stores/a/private/telegram", "stores/a/private", '{"chat":7}');
-  const nenv = { DB: db, TELEGRAM_BOT_TOKEN: "t" };
+  const token = "123456:" + "A".repeat(35);
+  await ok(commit(db, A, [set("stores/a/private/telegram", { token, chat: "7", report: "9" })]));
+  const nenv = { DB: db };
   await notify(nenv, [{ type: "too-many", uid: "a", phone: "0661728394", count: 5 }, { type: "limit", uid: "a", phone: "0661728394", count: 10 }]);
-  assert.equal(calls.filter((c) => c.url.includes("sendMessage") && c.body.chat_id === 7).length, 2);
+  assert.equal(calls.filter((c) => c.url.includes("bot" + token + "/sendMessage") && c.body.chat_id === "7").length, 2);
   calls = [];
   await notify(nenv, [{ type: "order", uid: "a", id: "o", order: { ...order, createdAt: Date.now() } }]);
-  assert.equal(calls[0].url, sheet);
-  assert.equal(calls[0].body.key, "secret1");
-  assert.equal(calls[0].body.row.length, 10);
+  assert.ok(calls[0].url.endsWith("/sendMessage"));
+  assert.equal(calls[1].url, sheet);
+  assert.equal(calls[1].body.key, "secret1");
+  assert.equal(calls[1].body.row.length, 10);
+  assert.equal((await get(db, A, "stores/a/private/notifyStatus")).sheets.ok, true);
+  calls = [];
+  await dailyReports(nenv, Date.UTC(2027, 0, 2, 8, 17)); // 09:17 بالجزائر
+  assert.equal(calls.length, 1);
+  await dailyReports(nenv, Date.UTC(2027, 0, 2, 10, 17));
+  assert.equal(calls.length, 1);
+  await ok(commit(db, A, [{ type: "merge", path: "stores/a/private/telegram", data: { on: false } }]));
+  calls = [];
+  await notify(nenv, [{ type: "limit", uid: "a", phone: "0661728394", count: 10 }]);
+  assert.equal(calls.length, 0);
 
   const req = (token, body) => new Request("https://x.dz", { method: "POST", headers: { authorization: "Bearer " + token }, body: JSON.stringify(body) });
   const env = { DB: db };
@@ -348,7 +360,10 @@ console.log("الصور ✅");
   assert.match((await (await handleTelegram(req("u2", { action: "status" }), nenv)).json()).error, /أكد بريدك/);
   verified = true;
   assert.match((await (await handleShip(req("u3", ship), env)).json()).error, /إعدادات الشركة/);
-  assert.equal((await (await handleTelegram(req("u4", { action: "status" }), nenv)).json()).linked, true);
+  assert.equal((await (await handleTelegram(req("u4", { action: "find", token }), nenv)).json()).chat, "7");
+  assert.equal((await (await handleTelegram(req("u8", { action: "test", token, chat: "7" }), nenv)).json()).ok, true);
+  assert.equal((await (await handleTelegram(req("u9", { action: "sheet", url: sheet, key: "secret1" }), nenv)).json()).ok, true);
+  assert.match((await (await handleTelegram(req("u10", { action: "find", token: "../x" }), nenv)).json()).error, /رمز البوت/);
   const { couriers } = await import("../lib/couriers.mjs");
   const name = Object.keys(couriers).find((n) => couriers[n].api === "procolis");
   // بلا حجز في القاعدة لا يخرج أي طلب للشركة

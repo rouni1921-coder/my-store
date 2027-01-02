@@ -6,7 +6,7 @@ import { storePage } from "../lib/db/store.mjs";
 import { handleShip } from "../lib/ship.mjs";
 import { cleanup } from "../lib/db/core.mjs";
 import { removeImages } from "../lib/db/images.mjs";
-import { handleTelegram, notify } from "../lib/notify.mjs";
+import { dailyReports, handleTelegram, notify } from "../lib/notify.mjs";
 import { handleTrack, handleWebhook, syncDue } from "../lib/sync.mjs";
 import { afterCommit, flush } from "../lib/capi.mjs";
 import { sitemap, storeHtml } from "../lib/seo.mjs";
@@ -59,6 +59,7 @@ export default {
       return flush(env.DB); // أحداث تنتظر التأكيد أو إعادة المحاولة
     }
     // كل ساعة: المحذوفات المنتهية ثم صورها
+    await dailyReports(env);
     await cleanup(env.DB);
     await removeImages(env);
   },
