@@ -37,7 +37,8 @@ const newStore = (uid, slug) => [set(`slugs/${slug}`, { uid }), set(`stores/${ui
 
 await ok(commit(db, A, newStore("a", "shop-a")));
 await no(commit(db, B, newStore("b", "shop-a")));
-assert.equal(await get(db, null, "stores/b"), null);
+assert.equal((await list(db, admin, "stores")).length, 1);
+await no(get(db, null, "stores/a"));
 await ok(commit(db, B, newStore("b", "shop-b")));
 await no(commit(db, B, [up("stores/a", { name: "x" })]));
 await no(commit(db, A, [up("stores/a", { active: false })]));
@@ -340,16 +341,23 @@ console.log("الصور ✅");
   assert.equal(calls[0].body.row.length, 10);
 
   const req = (token, body) => new Request("https://x.dz", { method: "POST", headers: { authorization: "Bearer " + token }, body: JSON.stringify(body) });
+  const env = { DB: db };
   const ship = { courier: "none", keys: {} };
   verified = false;
-  assert.match((await (await handleShip(req("u1", ship))).json()).error, /أكد بريدك/);
+  assert.match((await (await handleShip(req("u1", ship), env)).json()).error, /أكد بريدك/);
   assert.match((await (await handleTelegram(req("u2", { action: "status" }), nenv)).json()).error, /أكد بريدك/);
   verified = true;
-  assert.match((await (await handleShip(req("u3", ship))).json()).error, /إعدادات الشركة/);
+  assert.match((await (await handleShip(req("u3", ship), env)).json()).error, /إعدادات الشركة/);
   assert.equal((await (await handleTelegram(req("u4", { action: "status" }), nenv)).json()).linked, true);
   const { couriers } = await import("../lib/couriers.mjs");
   const name = Object.keys(couriers).find((n) => couriers[n].api === "procolis");
-  const sent = await (await handleShip(req("u5", { courier: name, keys: { id: "i", token: "t" }, order: { ...order, reference: "r1" } }))).json();
+  // بلا حجز في القاعدة لا يخرج أي طلب للشركة
+  const job = { courier: name, keys: { id: "i", token: "t" }, order: { ...order, reference: "r1" } };
+  assert.match((await (await handleShip(req("u6", job), env)).json()).error, /قيد الإرسال/);
+  raw.prepare("INSERT INTO docs VALUES ('stores/a/orders/r1', 'stores/a/orders', ?)").run(JSON.stringify({ status: "confirmed", sending: name }));
+  const sent = await (await handleShip(req("u5", job), env)).json();
+  assert.match((await (await handleShip(req("u7", job), env)).json()).error, /قيد الإرسال/);
+  raw.prepare("DELETE FROM docs WHERE path = 'stores/a/orders/r1'").run();
   assert.equal(sent.tracking, "TRK1");
   console.log("التكاملات (بردود وهمية) ✅");
 }
@@ -623,4 +631,27 @@ console.log("الصور ✅");
   assert.equal(parseTag("app-1x"), null);
   assert.ok(downloadUrl(parseTag("homez-3")).endsWith("/homez-3/homez.apk"));
   console.log("app update ok");
+}
+
+// إصلاحات التدقيق: بيانات المتجر، إعدادات مقيدة، وتشفير المفاتيح
+{
+  const { setKey } = await import("../lib/db/seal.mjs");
+  const { readDoc } = await import("../lib/db/core.mjs");
+  await no(get(db, B, "stores/a"));
+  assert.equal((await get(db, A, "stores/a")).slug, "shop-a");
+  assert.equal((await get(db, admin, "stores/a")).slug, "shop-a");
+  await no(commit(db, A, [set("stores/a/config/rates", { home: { 99: 1 }, desk: {} })]));
+  await no(commit(db, A, [set("stores/a/config/pixels", { other: "x" })]));
+  await no(commit(db, A, [set("stores/a/config/design", { x: { y: 1 } })]));
+  await no(commit(db, A, [set("stores/a/config/anything", {})]));
+  setKey("test-key");
+  const path = "stores/a/private/couriers", keys = { Yalidine: { id: "my-id", token: "my-token" }, _auto: { on: true, courier: "Yalidine" } };
+  await ok(commit(db, A, [set(path, keys)]));
+  const stored = raw.prepare("SELECT data FROM docs WHERE path = ?").get(path).data;
+  assert.ok(!stored.includes("my-token") && !stored.includes("my-id"));
+  assert.deepEqual(await readDoc(db, path), keys);
+  assert.deepEqual(await get(db, A, path), keys);
+  await ok(commit(db, A, [{ type: "merge", path, data: { _auto: { on: false } } }]));
+  assert.equal((await readDoc(db, path)).Yalidine.token, "my-token");
+  console.log("audit fixes ok");
 }

@@ -1,5 +1,7 @@
 // سيرفر Cloudflare: الصفحات ملفات ثابتة (بلا CPU)، والكود يخدم البيانات فقط
-import { handleDb } from "../lib/db/handler.mjs";
+import { allowed, handleDb } from "../lib/db/handler.mjs";
+import { ipHashOf } from "../lib/db/client.mjs";
+import { setKey } from "../lib/db/seal.mjs";
 import { storePage } from "../lib/db/store.mjs";
 import { handleShip } from "../lib/ship.mjs";
 import { cleanup } from "../lib/db/core.mjs";
@@ -50,6 +52,7 @@ async function purgeStore(origin, db, writes) {
 
 export default {
   async scheduled(event, env) {
+    setKey(env.DATA_KEY);
     // كل 5 دقائق: حالة الطرود من الشركات
     if (event.cron === "*/5 * * * *") {
       await syncDue(env);
@@ -60,6 +63,7 @@ export default {
     await removeImages(env);
   },
   async fetch(request, env, ctx) {
+    setKey(env.DATA_KEY);
     const url = new URL(request.url);
     const { pathname } = url;
     if (pathname.startsWith("/api/webhook/")) return handleWebhook(request, env, ctx);
@@ -83,15 +87,16 @@ export default {
     if (pathname === "/api/db" || pathname === "/api/ship" || pathname === "/api/telegram") {
       if (request.method !== "POST") return new Response(null, { status: 405 });
       if (pathname === "/api/telegram") return handleTelegram(request, env);
-      if (pathname === "/api/ship") return handleShip(request);
+      if (pathname === "/api/ship") return handleShip(request, env);
       return handleDb(request, () => env.DB, (events) => ctx.waitUntil(notify(env, events)),
-        (done) => ctx.waitUntil(Promise.all([afterCommit(done.db, done), purgeStore(url.origin, done.db, done.writes)])));
+        (done) => ctx.waitUntil(Promise.all([afterCommit(done.db, done), purgeStore(url.origin, done.db, done.writes)])), env);
     }
     if (pathname === "/api/store") {
       const cache = globalThis.caches?.default;
       const key = storeKey(url.origin, url.searchParams.get("slug"), url.searchParams.get("id"));
       const hit = await cache?.match(key);
       if (hit) return hit;
+      if (!(await allowed(env.REQUESTS, await ipHashOf(request)))) return Response.json({ error: "too-many" }, { status: 429 });
       try {
         const data = await storePage(env.DB, url.searchParams.get("slug"), url.searchParams.get("id"));
         const res = new Response(`{"data":${data}}`, { headers: {
