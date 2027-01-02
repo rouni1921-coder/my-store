@@ -81,7 +81,7 @@ export default function Integrations({ uid }) {
   useEffect(() => {
     if (!s || s.key) return;
     const key = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-    mergeDoc(doc(db, "stores", uid, "private", "sheets"), { key }).then(() => sheet.setData((d) => ({ ...d, key }))).catch(() => {});
+    mergeDoc(doc(db, "stores", uid, "private", "sheets"), { key }).then(() => sheet.saved({ key })).catch(() => {});
   }, [s?.key, !s]);
 
   if (!t || !s) return <p>{bot.message || sheet.message || "جارٍ التحميل..."}</p>;
@@ -104,16 +104,19 @@ export default function Integrations({ uid }) {
   const find = () => run("bot", { action: "find", token: t.token.trim() }, async ({ chat }) => {
     const patch = { token: t.token.trim(), chat, on: true };
     await mergeDoc(doc(db, "stores", uid, "private", "telegram"), patch);
-    setBot(patch);
+    bot.saved(patch);
     return "تم جلب المعرف وحفظه ✅";
   });
   const test = () => run("bot", { action: "test", token: t.token.trim(), chat: String(t.chat).trim() }, () => "وصلت الرسالة ✅ تفقد تيليغرام");
   const testSheet = () => run("sheet", { action: "sheet", url: s.url.trim(), key: s.key }, () => "الجدول يرد ✅");
 
+  const dirty = bot.dirty || sheet.dirty;
   async function save() {
     setMessage({});
-    await bot.save();
-    await sheet.save();
+    setBusy("save");
+    const ok = [await bot.save(), await sheet.save()].every(Boolean);
+    setBusy("");
+    if (!ok) setMessage({ save: "تعذر الحفظ، تأكد من الإنترنت وأعد المحاولة" });
   }
 
   return (
@@ -165,8 +168,13 @@ export default function Integrations({ uid }) {
         {message.bot && <p className="text-center text-sm text-amber-700">{message.bot}</p>}
       </section>
 
-      {(bot.message || sheet.message) && <p className="text-center text-sm">{bot.message || sheet.message}</p>}
-      <button type="button" className="btn" onClick={save}>✓ حفظ الإعدادات</button>
+      <div className={dirty ? "sticky bottom-24 z-10 space-y-2" : "space-y-2"}>
+        {message.save && <p className="rounded-xl bg-amber-100 p-2 text-center text-sm text-amber-800">{message.save}</p>}
+        {dirty && <p className="text-center text-sm font-bold text-amber-700">عندك تغييرات لم تُحفظ</p>}
+        <button type="button" className={dirty ? "btn" : "btn2 w-full opacity-70"} disabled={!dirty || !!busy} onClick={save}>
+          {busy === "save" ? "جارٍ الحفظ..." : dirty ? "حفظ التغييرات" : "كل الإعدادات محفوظة ✅"}
+        </button>
+      </div>
     </div>
   );
 }
