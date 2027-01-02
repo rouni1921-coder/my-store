@@ -17,6 +17,7 @@ jobs:
           check public-products '{"op":"list","path":"stores/none/products","q":{"order":["__name__","asc"],"limit":20}}' 200
           check private-stores '{"op":"list","path":"stores"}' 403
           check anon-write '{"op":"commit","writes":[{"type":"set","path":"platform/payment","data":{"ccp":"x"}}]}' 403
+          check private-store-doc '{"op":"get","path":"stores/OVRwW4pbKBd0tfMu1SZrWcg1Rxw2"}' 403
           # صفحات Cloudflare
           for p in / /login /signup /dashboard /admin /s/rouni-shop /s/rouni-shop/p/abc "/api/store?slug=rouni-shop"; do code=$(curl -s -o /dev/null -w "%{http_code}" "https://my-store.rouni1921.workers.dev$p"); echo "page $p -> $code"; [ "$code" = 200 ] || exit 1; done
           # الدومين الجديد: الصفحات والقراءة والكتابة (الكتابة المرفوضة يجب أن ترجع 403)
